@@ -1,0 +1,150 @@
+.parcelcue-pts-card {
+    background: #fff;
+    border: 1px solid #dcdcde;
+    border-radius: 4px;
+    margin: 18px 0;
+    padding: 16px 20px;
+    max-width: 900px;
+}
+.parcelcue-pts-card h2 {
+    margin-top: 0;
+}
+.parcelcue-pts-box .parcelcue-pts-field {
+    margin: 0 0 12px;
+}
+.parcelcue-pts-box input[type="text"],
+.parcelcue-pts-box input[type="date"],
+.parcelcue-pts-box select {
+    width: 100%;
+}
+.parcelcue-pts-checkbox {
+    background: #f6f7f7;
+    border: 1px solid #dcdcde;
+    padding: 8px;
+    border-radius: 4px;
+}
+.parcelcue-pts-save-button {
+    width: 100%;
+    text-align: center;
+    margin: 6px 0 12px !important;
+}
+.parcelcue-pts-status-wrap {
+    border-top: 1px solid #dcdcde;
+    padding-top: 10px;
+    margin-top: 10px;
+}
+.parcelcue-pts-muted {
+    color: #646970;
+}
+.parcelcue-pts-status-success,
+.parcelcue-pts-result-success {
+    color: #008a20;
+}
+.parcelcue-pts-status-failed,
+.parcelcue-pts-result-error {
+    color: #b32d2e;
+}
+.parcelcue-pts-status-not_needed,
+.parcelcue-pts-status-skipped {
+    color: #646970;
+}
+.parcelcue-pts-advanced-toggle {
+    margin-bottom: 0;
+}
+.parcelcue-pts-advanced {
+    border-top: 1px dashed #dcdcde;
+    margin-top: 8px;
+    padding-top: 10px;
+}
+.parcelcue-pts-detected-summary {
+    color: #646970;
+    font-size: 12px;
+}
+.parcelcue-pts-inline-result {
+    margin-left: 8px;
+    font-weight: 600;
+}
+.parcelcue-pts-logs {
+    max-width: 1100px;
+}
+.parcelcue-pts-sandbox-card .parcelcue-pts-mode-warning {
+    margin: 10px 0 14px;
+}
+.parcelcue-pts-mode-notice {
+    border-radius: 4px;
+    margin: 0 0 12px;
+    padding: 8px;
+    font-size: 12px;
+    line-height: 1.4;
+}
+.parcelcue-pts-mode-live {
+    background: #f0f6fc;
+    border: 1px solid #c5d9ed;
+    color: #0a4b78;
+}
+.parcelcue-pts-mode-sandbox {
+    background: #fcf9e8;
+    border: 1px solid #e6db55;
+    color: #674e00;
+}
+
+.parcelcue-pts-pro-preview {
+    border-left: 4px solid #2563eb;
+    max-width: 760px;
+}
+.parcelcue-pts-pro-preview h2 {
+    margin-top: 8px;
+    margin-bottom: 10px;
+    font-size: 18px;
+    line-height: 1.3;
+}
+.parcelcue-pts-pro-preview p {
+    max-width: 680px;
+    font-size: 14px;
+    line-height: 1.6;
+}
+.parcelcue-pts-pro-preview ul {
+    margin: 12px 0 14px 20px;
+    list-style: disc;
+}
+.parcelcue-pts-pro-preview li {
+    margin-bottom: 6px;
+}
+.parcelcue-pts-pro-badge {
+    display: inline-block;
+    padding: 3px 8px;
+    border-radius: 999px;
+    background: #eff6ff;
+    color: #1d4ed8;
+    font-size: 12px;
+    font-weight: 600;
+}
+.parcelcue-pts-pro-note {
+    color: #50575e;
+}
+
+.parcelcue-pts-tabs {
+    margin-top: 18px;
+    margin-bottom: 18px;
+}
+.parcelcue-pts-help-details {
+    margin: 12px 0 4px;
+    max-width: 760px;
+}
+.parcelcue-pts-help-details summary {
+    cursor: pointer;
+    font-weight: 600;
+}
+.parcelcue-pts-help-details ol {
+    margin: 10px 0 10px 20px;
+}
+
+.parcelcue-pts-save-only-button {
+    margin-left: 6px;
+}
+
+.parcelcue-pts-save-only-note {
+    display: inline-block;
+    margin-left: 6px;
+    vertical-align: middle;
+}
