@@ -4,7 +4,7 @@ Tags: woocommerce, paypal, tracking, shipment tracking, orders
 Requires at least: 6.2
 Tested up to: 7.0
 Requires PHP: 7.4
-Stable tag: 1.1.1
+Stable tag: 1.1.2
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -35,7 +35,7 @@ ParcelCue does not replace WooCommerce, PayPal, or your shipping carrier. It pro
 
 1. Upload the plugin ZIP through Plugins > Add New > Upload Plugin, or install it from the WordPress.org plugin directory when available.
 2. Activate the plugin.
-3. Go to WooCommerce > ParcelCue.
+3. Go to WooCommerce > ParcelCue Tracking.
 4. Add your Live PayPal REST API Client ID and Client Secret if you want PayPal tracking sync.
 5. Use Sandbox/Test mode only if your PayPal checkout is also using PayPal Sandbox/Test mode.
 6. Open a WooCommerce order and use the ParcelCue Shipment Tracking box.
@@ -91,6 +91,11 @@ PayPal Privacy Statement: https://www.paypal.com/us/legalhub/paypal/privacy-full
 PayPal User Agreement: https://www.paypal.com/us/legalhub/paypal/useragreement-full
 
 == Changelog ==
+
+= 1.1.2 =
+* Rename the WooCommerce submenu and settings page heading to ParcelCue Tracking for clearer product identification.
+* Rename the optional paid add-on preview to ParcelCue Tracking Pro.
+* Keep all existing settings, hooks, option keys, meta keys, and free-plugin behavior unchanged.
 
 = 1.1.1 =
 * Rename the plugin to ParcelCue Tracking for WooCommerce.

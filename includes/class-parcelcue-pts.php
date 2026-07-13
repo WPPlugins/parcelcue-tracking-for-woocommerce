@@ -124,8 +124,8 @@ final class ParcelCue_PTS {
     public function add_settings_page() {
         add_submenu_page(
             'woocommerce',
-            __( 'ParcelCue', 'parcelcue-tracking-for-woocommerce' ),
-            __( 'ParcelCue', 'parcelcue-tracking-for-woocommerce' ),
+            __( 'ParcelCue Tracking', 'parcelcue-tracking-for-woocommerce' ),
+            __( 'ParcelCue Tracking', 'parcelcue-tracking-for-woocommerce' ),
             'manage_woocommerce',
             'parcelcue-tracking-for-woocommerce',
             array( $this, 'render_settings_page' )
@@ -185,7 +185,7 @@ final class ParcelCue_PTS {
         $live_secret_saved    = ! empty( $settings['live_client_secret'] );
         ?>
         <div class="wrap parcelcue-pts-settings-wrap">
-            <h1><?php esc_html_e( 'ParcelCue', 'parcelcue-tracking-for-woocommerce' ); ?></h1>
+            <h1><?php esc_html_e( 'ParcelCue Tracking', 'parcelcue-tracking-for-woocommerce' ); ?></h1>
             <p class="description">
                 <?php esc_html_e( 'Add shipment tracking to WooCommerce orders, mark orders as Completed if needed, and sync tracking details to PayPal when possible.', 'parcelcue-tracking-for-woocommerce' ); ?>
             </p>
@@ -350,10 +350,10 @@ final class ParcelCue_PTS {
                 <?php esc_html_e( 'Optional Add-on', 'parcelcue-tracking-for-woocommerce' ); ?>
             </div>
 
-            <h2><?php esc_html_e( 'ParcelCue Pro — Optional Add-on', 'parcelcue-tracking-for-woocommerce' ); ?></h2>
+            <h2><?php esc_html_e( 'ParcelCue Tracking Pro', 'parcelcue-tracking-for-woocommerce' ); ?></h2>
 
             <p>
-                <?php esc_html_e( 'ParcelCue Pro is an optional add-on for stores that need delivered workflow automation, delivery-status monitoring, and custom delivered follow-up emails.', 'parcelcue-tracking-for-woocommerce' ); ?>
+                <?php esc_html_e( 'ParcelCue Tracking Pro is an optional add-on for stores that need delivered workflow automation, delivery-status monitoring, and custom delivered follow-up emails.', 'parcelcue-tracking-for-woocommerce' ); ?>
             </p>
 
             <ul>
