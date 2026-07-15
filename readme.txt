@@ -4,7 +4,7 @@ Tags: woocommerce, paypal, tracking, shipment tracking, orders
 Requires at least: 6.2
 Tested up to: 7.0
 Requires PHP: 7.4
-Stable tag: 1.1.2
+Stable tag: 1.1.5
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -23,6 +23,8 @@ Core features:
 * Option to mark the order as Completed after saving tracking
 * Optional tracking details in WooCommerce completed-order emails
 * Automatic PayPal tracking sync for PayPal-paid orders
+* PayPal tracking correction when tracking number or carrier changes
+* One clear save button: PayPal orders sync automatically, non-PayPal orders save locally
 * Works for non-PayPal orders too; PayPal sync is skipped when not needed
 * Live PayPal REST API setup with optional Sandbox/Test mode
 * PayPal connection test
@@ -90,7 +92,27 @@ PayPal Privacy Statement: https://www.paypal.com/us/legalhub/paypal/privacy-full
 
 PayPal User Agreement: https://www.paypal.com/us/legalhub/paypal/useragreement-full
 
+== Screenshots ==
+
+1. Add or correct tracking on a PayPal-paid WooCommerce order and sync the latest tracking number and carrier to PayPal.
+2. Configure PayPal Live credentials, test the connection, and access separate Sandbox/Test controls.
+3. Set the default carrier and control order completion, completed-order emails, PayPal synchronization, and troubleshooting logs.
+4. Include carrier, tracking number, and shipped date in the WooCommerce completed-order email.
+5. Save tracking for COD and other non-PayPal orders without sending tracking information to PayPal.
+
 == Changelog ==
+
+= 1.1.5 =
+* Add five WordPress.org screenshot captions covering PayPal tracking sync, settings, completed-order emails, and non-PayPal order workflows.
+* No functional code changes.
+
+= 1.1.4 =
+* Simplify the order-page workflow to one primary save button. PayPal-paid orders show Save Tracking & Sync to PayPal; non-PayPal orders show Save Tracking.
+* Hide the old Save Tracking Only button from the normal UI. ParcelCue now keeps PayPal tracking in sync automatically when tracking number or carrier changes.
+* Avoid unnecessary PayPal API calls when the last successful ParcelCue PayPal sync already matches the current tracking details.
+
+= 1.1.3 =
+* Added PayPal tracking correction support. When tracking details are changed after a previous PayPal sync, ParcelCue now tries to update the existing PayPal tracker before adding a new one.
 
 = 1.1.2 =
 * Rename the WooCommerce submenu and settings page heading to ParcelCue Tracking for clearer product identification.

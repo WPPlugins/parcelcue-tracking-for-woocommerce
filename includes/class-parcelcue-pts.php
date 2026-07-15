@@ -519,9 +519,8 @@ final class ParcelCue_PTS {
                 : __( 'Save Tracking', 'parcelcue-tracking-for-woocommerce' );
             ?>
             <button type="button" class="button button-primary parcelcue-pts-save-button" data-default-text="<?php echo esc_attr( $button_text ); ?>"><?php echo esc_html( $button_text ); ?></button>
-            <?php if ( ! empty( $detected['is_paypal'] ) && ! class_exists( 'ParcelCue_Tracking_Pro' ) ) : ?>
-                <button type="button" class="button parcelcue-pts-save-only-button" data-default-text="<?php esc_attr_e( 'Save Tracking Only', 'parcelcue-tracking-for-woocommerce' ); ?>"><?php esc_html_e( 'Save Tracking Only', 'parcelcue-tracking-for-woocommerce' ); ?></button>
-                <span class="description parcelcue-pts-save-only-note"><?php esc_html_e( 'Use this if tracking was already synced to PayPal elsewhere.', 'parcelcue-tracking-for-woocommerce' ); ?></span>
+            <?php if ( ! empty( $detected['is_paypal'] ) ) : ?>
+                <p class="description parcelcue-pts-paypal-sync-note"><?php esc_html_e( 'ParcelCue will update PayPal when the tracking number or carrier changes.', 'parcelcue-tracking-for-woocommerce' ); ?></p>
             <?php endif; ?>
 
             <div class="parcelcue-pts-status-wrap">
@@ -711,7 +710,6 @@ final class ParcelCue_PTS {
         $carrier_other   = isset( $_POST['carrier_other'] ) ? sanitize_text_field( wp_unslash( $_POST['carrier_other'] ) ) : '';
         $shipped_date    = isset( $_POST['shipped_date'] ) ? sanitize_text_field( wp_unslash( $_POST['shipped_date'] ) ) : gmdate( 'Y-m-d' );
         $mark_completed  = isset( $_POST['mark_completed'] ) && '1' === $_POST['mark_completed'];
-        $save_only       = isset( $_POST['save_only'] ) && '1' === $_POST['save_only'];
         $manual_order_id   = isset( $_POST['manual_paypal_order_id'] ) ? sanitize_text_field( wp_unslash( $_POST['manual_paypal_order_id'] ) ) : '';
         $manual_capture_id = isset( $_POST['manual_paypal_capture_id'] ) ? sanitize_text_field( wp_unslash( $_POST['manual_paypal_capture_id'] ) ) : '';
         $manual_legacy_id  = isset( $_POST['manual_paypal_id'] ) ? sanitize_text_field( wp_unslash( $_POST['manual_paypal_id'] ) ) : ''; // Backward compatibility.
@@ -744,7 +742,7 @@ final class ParcelCue_PTS {
             'shipped_date'    => $shipped_date,
         );
 
-        if ( ! $save_only && 'yes' === $settings['auto_sync'] ) {
+        if ( 'yes' === $settings['auto_sync'] ) {
             $result       = $this->sync_order_to_paypal( $order, $tracking_data, $manual_order_id, $manual_capture_id, $manual_legacy_id );
             $sync_success = ! empty( $result['success'] );
             $sync_message = isset( $result['message'] ) ? $result['message'] : '';
@@ -768,12 +766,7 @@ final class ParcelCue_PTS {
         $order->update_meta_data( '_parcelcue_pts_manual_paypal_order_id', $manual_order_id ? $manual_order_id : $manual_legacy_id );
         $order->update_meta_data( '_parcelcue_pts_manual_paypal_capture_id', $manual_capture_id );
 
-        if ( $save_only ) {
-            $order->update_meta_data( '_parcelcue_pts_last_sync_status', 'skipped' );
-            $order->update_meta_data( '_parcelcue_pts_last_sync_time', current_time( 'mysql' ) );
-            $order->update_meta_data( '_parcelcue_pts_last_sync_message', __( 'PayPal sync skipped by Save Tracking Only.', 'parcelcue-tracking-for-woocommerce' ) );
-            $sync_message = __( 'Tracking saved. PayPal sync skipped.', 'parcelcue-tracking-for-woocommerce' );
-        } elseif ( 'yes' !== $settings['auto_sync'] ) {
+        if ( 'yes' !== $settings['auto_sync'] ) {
             $order->update_meta_data( '_parcelcue_pts_last_sync_status', 'skipped' );
             $order->update_meta_data( '_parcelcue_pts_last_sync_time', current_time( 'mysql' ) );
             $order->update_meta_data( '_parcelcue_pts_last_sync_message', __( 'PayPal auto-sync is disabled in settings.', 'parcelcue-tracking-for-woocommerce' ) );
@@ -785,8 +778,8 @@ final class ParcelCue_PTS {
         /**
          * Fires after ParcelCue tracking data has been saved successfully.
          *
-         * This runs only after PayPal sync has succeeded when PayPal auto-sync
-         * is enabled, or after tracking has been saved with Save Tracking Only.
+         * This runs after tracking has been saved. For PayPal-paid orders,
+         * it runs only after PayPal sync/update has succeeded when auto-sync is enabled.
          * Optional add-ons can safely start follow-up workflows.
          *
          * @param WC_Order $order         Current WooCommerce order.
@@ -866,6 +859,22 @@ final class ParcelCue_PTS {
             return $this->record_sync_result( $order, 'failed', __( 'Could not find a PayPal transaction ID for this order.', 'parcelcue-tracking-for-woocommerce' ) );
         }
 
+        $tracking_data = array(
+            'tracking_number' => $tracking_number,
+            'carrier'         => $carrier ? $carrier : 'OTHER',
+            'carrier_other'   => $carrier_other,
+            'shipped_date'    => $shipped_date,
+        );
+
+        if ( $this->paypal_tracking_already_synced( $order, $tracking_data ) ) {
+            return $this->record_sync_result(
+                $order,
+                'success',
+                __( 'PayPal tracking is already up to date.', 'parcelcue-tracking-for-woocommerce' ),
+                array( 'api' => 'paypal_no_change' )
+            );
+        }
+
         $credentials = $this->get_paypal_credentials();
         if ( empty( $credentials['client_id'] ) || empty( $credentials['client_secret'] ) ) {
             return $this->record_sync_result( $order, 'failed', __( 'PayPal API credentials are missing for the selected mode. Please add them in ParcelCue settings.', 'parcelcue-tracking-for-woocommerce' ) );
@@ -876,21 +885,23 @@ final class ParcelCue_PTS {
             return $this->record_sync_result( $order, 'failed', $token->get_error_message() );
         }
 
-        $tracking_data = array(
-            'tracking_number' => $tracking_number,
-            'carrier'         => $carrier ? $carrier : 'OTHER',
-            'carrier_other'   => $carrier_other,
-            'shipped_date'    => $shipped_date,
-        );
+        $previous_tracking_data = $this->previous_paypal_tracking_data_for_order( $order );
+
+        if ( $this->paypal_tracking_correction_needed( $previous_tracking_data, $tracking_data ) ) {
+            $correction_result = $this->update_paypal_existing_tracking( $order, $token, $detected, $previous_tracking_data, $tracking_data );
+            if ( ! empty( $correction_result['success'] ) ) {
+                return $this->record_paypal_sync_success( $order, $tracking_data, __( 'PayPal tracking updated successfully.', 'parcelcue-tracking-for-woocommerce' ), $correction_result['context'] );
+            }
+        }
 
         $orders_v2_result = $this->sync_order_to_paypal_orders_v2( $order, $token, $detected, $tracking_data );
         if ( ! empty( $orders_v2_result['success'] ) ) {
-            return $this->record_sync_result( $order, 'success', __( 'Synced successfully.', 'parcelcue-tracking-for-woocommerce' ), $orders_v2_result['context'] );
+            return $this->record_paypal_sync_success( $order, $tracking_data, __( 'Synced successfully.', 'parcelcue-tracking-for-woocommerce' ), $orders_v2_result['context'] );
         }
 
         $legacy_result = $this->sync_order_to_paypal_legacy_tracking_api( $order, $token, $detected, $tracking_data );
         if ( ! empty( $legacy_result['success'] ) ) {
-            return $this->record_sync_result( $order, 'success', __( 'Synced successfully.', 'parcelcue-tracking-for-woocommerce' ), $legacy_result['context'] );
+            return $this->record_paypal_sync_success( $order, $tracking_data, __( 'Synced successfully.', 'parcelcue-tracking-for-woocommerce' ), $legacy_result['context'] );
         }
 
         $message = $this->friendly_sync_failure_message( $orders_v2_result, $legacy_result );
@@ -901,6 +912,272 @@ final class ParcelCue_PTS {
         );
 
         return $this->record_sync_result( $order, 'failed', $message, $context );
+    }
+
+    private function record_paypal_sync_success( $order, $tracking_data, $message, $context = array() ) {
+        $this->store_paypal_synced_tracking_data( $order, $tracking_data, $context );
+        return $this->record_sync_result( $order, 'success', $message, $context );
+    }
+
+    private function store_paypal_synced_tracking_data( $order, $tracking_data, $context = array() ) {
+        if ( ! is_a( $order, 'WC_Order' ) ) {
+            return;
+        }
+
+        $tracking_data = is_array( $tracking_data ) ? $tracking_data : array();
+        $order->update_meta_data( '_parcelcue_pts_paypal_synced_tracking_number', isset( $tracking_data['tracking_number'] ) ? sanitize_text_field( $tracking_data['tracking_number'] ) : '' );
+        $order->update_meta_data( '_parcelcue_pts_paypal_synced_carrier', isset( $tracking_data['carrier'] ) ? sanitize_text_field( $tracking_data['carrier'] ) : '' );
+        $order->update_meta_data( '_parcelcue_pts_paypal_synced_carrier_other', isset( $tracking_data['carrier_other'] ) ? sanitize_text_field( $tracking_data['carrier_other'] ) : '' );
+        $order->update_meta_data( '_parcelcue_pts_paypal_synced_tracking_at', current_time( 'mysql' ) );
+
+        $transaction_id = '';
+        if ( ! empty( $context['transaction_id_raw'] ) ) {
+            $transaction_id = sanitize_text_field( $context['transaction_id_raw'] );
+        } elseif ( ! empty( $context['pair']['capture_id'] ) ) {
+            $transaction_id = sanitize_text_field( $context['pair']['capture_id'] );
+        } elseif ( ! empty( $context['transaction_id'] ) ) {
+            $transaction_id = sanitize_text_field( $context['transaction_id'] );
+        }
+
+        if ( '' !== $transaction_id && false === strpos( $transaction_id, '*' ) ) {
+            $order->update_meta_data( '_parcelcue_pts_paypal_synced_transaction_id', $transaction_id );
+        }
+    }
+
+    private function paypal_tracking_already_synced( $order, $tracking_data ) {
+        if ( ! is_a( $order, 'WC_Order' ) ) {
+            return false;
+        }
+
+        $synced_tracking_number = trim( (string) $order->get_meta( '_parcelcue_pts_paypal_synced_tracking_number', true ) );
+        if ( '' === $synced_tracking_number ) {
+            return false;
+        }
+
+        $last_status = trim( (string) $order->get_meta( '_parcelcue_pts_last_sync_status', true ) );
+        if ( 'success' !== $last_status ) {
+            return false;
+        }
+
+        $synced = array(
+            'tracking_number' => $synced_tracking_number,
+            'carrier'         => trim( (string) $order->get_meta( '_parcelcue_pts_paypal_synced_carrier', true ) ),
+            'carrier_other'   => trim( (string) $order->get_meta( '_parcelcue_pts_paypal_synced_carrier_other', true ) ),
+        );
+
+        return $this->paypal_tracking_data_compare_key( $synced ) === $this->paypal_tracking_data_compare_key( $tracking_data );
+    }
+
+    private function previous_paypal_tracking_data_for_order( $order ) {
+        if ( ! is_a( $order, 'WC_Order' ) ) {
+            return array();
+        }
+
+        $tracking_number = trim( (string) $order->get_meta( '_parcelcue_pts_paypal_synced_tracking_number', true ) );
+        $carrier         = trim( (string) $order->get_meta( '_parcelcue_pts_paypal_synced_carrier', true ) );
+        $carrier_other   = trim( (string) $order->get_meta( '_parcelcue_pts_paypal_synced_carrier_other', true ) );
+
+        if ( '' === $tracking_number ) {
+            $tracking_number = trim( (string) $order->get_meta( '_parcelcue_pts_tracking_number', true ) );
+        }
+        if ( '' === $carrier ) {
+            $carrier = trim( (string) $order->get_meta( '_parcelcue_pts_carrier', true ) );
+        }
+        if ( '' === $carrier_other ) {
+            $carrier_other = trim( (string) $order->get_meta( '_parcelcue_pts_carrier_other', true ) );
+        }
+
+        if ( '' === $tracking_number && '' === $carrier && '' === $carrier_other ) {
+            return array();
+        }
+
+        return array(
+            'tracking_number' => $tracking_number,
+            'carrier'         => $carrier ? $carrier : 'OTHER',
+            'carrier_other'   => $carrier_other,
+        );
+    }
+
+    private function paypal_tracking_correction_needed( $previous, $current ) {
+        if ( empty( $previous ) || ! is_array( $previous ) || empty( $current ) || ! is_array( $current ) ) {
+            return false;
+        }
+
+        $previous_number = isset( $previous['tracking_number'] ) ? trim( (string) $previous['tracking_number'] ) : '';
+        $current_number  = isset( $current['tracking_number'] ) ? trim( (string) $current['tracking_number'] ) : '';
+
+        if ( '' === $previous_number || '' === $current_number ) {
+            return false;
+        }
+
+        $previous_key = $this->paypal_tracking_data_compare_key( $previous );
+        $current_key  = $this->paypal_tracking_data_compare_key( $current );
+
+        return ( $previous_key !== $current_key );
+    }
+
+    private function paypal_tracking_data_compare_key( $data ) {
+        $data = is_array( $data ) ? $data : array();
+
+        return implode(
+            '|',
+            array(
+                strtoupper( trim( (string) ( isset( $data['tracking_number'] ) ? $data['tracking_number'] : '' ) ) ),
+                strtoupper( trim( (string) ( isset( $data['carrier'] ) ? $data['carrier'] : '' ) ) ),
+                strtolower( preg_replace( '/\s+/', ' ', trim( (string) ( isset( $data['carrier_other'] ) ? $data['carrier_other'] : '' ) ) ) ),
+            )
+        );
+    }
+
+    private function update_paypal_existing_tracking( $order, $token, $detected, $previous_tracking_data, $tracking_data ) {
+        $candidates = $this->paypal_tracking_update_candidates( $order, $detected );
+        if ( empty( $candidates ) ) {
+            return array(
+                'success' => false,
+                'message' => __( 'No PayPal transaction ID was available for tracking correction.', 'parcelcue-tracking-for-woocommerce' ),
+                'context' => array(),
+            );
+        }
+
+        $old_tracking_number = isset( $previous_tracking_data['tracking_number'] ) ? trim( (string) $previous_tracking_data['tracking_number'] ) : '';
+        $new_tracking_number = isset( $tracking_data['tracking_number'] ) ? trim( (string) $tracking_data['tracking_number'] ) : '';
+        $tracking_numbers    = array();
+
+        if ( '' !== $old_tracking_number ) {
+            $tracking_numbers[] = $old_tracking_number;
+        }
+        if ( '' !== $new_tracking_number && ! in_array( $new_tracking_number, $tracking_numbers, true ) ) {
+            $tracking_numbers[] = $new_tracking_number;
+        }
+
+        if ( empty( $tracking_numbers ) ) {
+            return array(
+                'success' => false,
+                'message' => __( 'Tracking number was missing for PayPal tracking correction.', 'parcelcue-tracking-for-woocommerce' ),
+                'context' => array(),
+            );
+        }
+
+        $errors       = array();
+        $last_context = array();
+
+        foreach ( $candidates as $transaction_id ) {
+            foreach ( $tracking_numbers as $lookup_tracking_number ) {
+                $result = $this->update_paypal_tracker_by_id( $token, $transaction_id, $lookup_tracking_number, $tracking_data );
+                $context = isset( $result['context'] ) && is_array( $result['context'] ) ? $result['context'] : array();
+                $context['previous_tracking_number'] = $old_tracking_number;
+                $context['lookup_tracking_number']   = $lookup_tracking_number;
+                $context['transaction_id_raw']       = $transaction_id;
+                $last_context = $context;
+
+                if ( ! empty( $result['success'] ) ) {
+                    $order->add_order_note( __( 'ParcelCue: PayPal tracking updated after tracking details were corrected.', 'parcelcue-tracking-for-woocommerce' ) );
+                    return array(
+                        'success' => true,
+                        'message' => __( 'PayPal tracking updated successfully.', 'parcelcue-tracking-for-woocommerce' ),
+                        'context' => $context,
+                    );
+                }
+
+                if ( ! empty( $result['message'] ) ) {
+                    $errors[] = $result['message'];
+                }
+            }
+        }
+
+        return array(
+            'success' => false,
+            'message' => ! empty( $errors ) ? end( $errors ) : __( 'PayPal tracking correction failed.', 'parcelcue-tracking-for-woocommerce' ),
+            'context' => $last_context,
+        );
+    }
+
+    private function paypal_tracking_update_candidates( $order, $detected ) {
+        $candidates = array();
+
+        if ( is_a( $order, 'WC_Order' ) ) {
+            $stored = trim( (string) $order->get_meta( '_parcelcue_pts_paypal_synced_transaction_id', true ) );
+            if ( '' !== $stored ) {
+                $candidates[] = $stored;
+            }
+        }
+
+        foreach ( array( 'capture_ids', 'generic_ids', 'order_ids' ) as $list_key ) {
+            if ( ! empty( $detected[ $list_key ] ) && is_array( $detected[ $list_key ] ) ) {
+                foreach ( $detected[ $list_key ] as $candidate ) {
+                    $candidate = trim( (string) $candidate );
+                    if ( '' !== $candidate && ! in_array( $candidate, $candidates, true ) ) {
+                        $candidates[] = $candidate;
+                    }
+                }
+            }
+        }
+
+        return array_slice( $candidates, 0, 12 );
+    }
+
+    private function update_paypal_tracker_by_id( $token, $transaction_id, $lookup_tracking_number, $tracking_data ) {
+        $transaction_id         = trim( (string) $transaction_id );
+        $lookup_tracking_number = trim( (string) $lookup_tracking_number );
+        if ( '' === $transaction_id || '' === $lookup_tracking_number ) {
+            return array( 'success' => false, 'message' => __( 'PayPal tracking correction ID was incomplete.', 'parcelcue-tracking-for-woocommerce' ), 'context' => array() );
+        }
+
+        $body = array(
+            'transaction_id'  => $transaction_id,
+            'tracking_number' => $tracking_data['tracking_number'],
+            'status'          => 'SHIPPED',
+            'carrier'         => $tracking_data['carrier'],
+            'notify_buyer'    => false,
+        );
+
+        if ( ! empty( $tracking_data['shipped_date'] ) ) {
+            $body['shipment_date'] = $tracking_data['shipped_date'];
+        }
+
+        if ( 'OTHER' === $tracking_data['carrier'] && ! empty( $tracking_data['carrier_other'] ) ) {
+            $body['carrier_name_other'] = $tracking_data['carrier_other'];
+        }
+
+        $tracker_id = $transaction_id . '-' . $lookup_tracking_number;
+        $path       = '/v1/shipping/trackers/' . rawurlencode( $tracker_id );
+        $response   = wp_remote_request(
+            $this->paypal_base_url() . $path,
+            array(
+                'timeout' => 30,
+                'method'  => 'PUT',
+                'headers' => array(
+                    'Authorization' => 'Bearer ' . $token,
+                    'Content-Type'  => 'application/json',
+                ),
+                'body'    => wp_json_encode( $body ),
+            )
+        );
+
+        if ( is_wp_error( $response ) ) {
+            return array(
+                'success' => false,
+                'message' => $response->get_error_message(),
+                'context' => array( 'api' => 'legacy_tracking_update', 'tracker_id' => $this->mask_id( $tracker_id ), 'request' => $body ),
+            );
+        }
+
+        $code = wp_remote_retrieve_response_code( $response );
+        $raw  = wp_remote_retrieve_body( $response );
+        $json = json_decode( $raw, true );
+        $context = array(
+            'api'       => 'legacy_tracking_update',
+            'http_code' => $code,
+            'tracker_id'=> $this->mask_id( $tracker_id ),
+            'request'   => $body,
+            'response'  => is_array( $json ) ? $json : $raw,
+        );
+
+        if ( $code >= 200 && $code < 300 ) {
+            return array( 'success' => true, 'message' => __( 'PayPal tracking updated successfully.', 'parcelcue-tracking-for-woocommerce' ), 'context' => $context );
+        }
+
+        return array( 'success' => false, 'message' => $this->paypal_error_message( $json, $raw, $code ), 'context' => $context );
     }
 
     private function friendly_sync_failure_message( $orders_v2_result, $legacy_result ) {
@@ -967,7 +1244,7 @@ final class ParcelCue_PTS {
                     'headers' => array(
                         'Authorization'     => 'Bearer ' . $token,
                         'Content-Type'      => 'application/json',
-                        'PayPal-Request-Id' => 'parcelcue-v2-' . $order->get_id() . '-' . md5( $tracking_data['tracking_number'] . '|' . $pair['order_id'] . '|' . $pair['capture_id'] ),
+                        'PayPal-Request-Id' => 'parcelcue-v2-' . $order->get_id() . '-' . md5( $tracking_data['tracking_number'] . '|' . $tracking_data['carrier'] . '|' . $tracking_data['carrier_other'] . '|' . $pair['order_id'] . '|' . $pair['capture_id'] ),
                     ),
                     'body'    => wp_json_encode( $body ),
                 )
@@ -1114,7 +1391,7 @@ final class ParcelCue_PTS {
                     'headers' => array(
                         'Authorization'     => 'Bearer ' . $token,
                         'Content-Type'      => 'application/json',
-                        'PayPal-Request-Id' => 'parcelcue-v1-' . $order->get_id() . '-' . md5( $tracking_data['tracking_number'] . '|' . $transaction_id ),
+                        'PayPal-Request-Id' => 'parcelcue-v1-' . $order->get_id() . '-' . md5( $tracking_data['tracking_number'] . '|' . $tracking_data['carrier'] . '|' . $tracking_data['carrier_other'] . '|' . $transaction_id ),
                     ),
                     'body'    => wp_json_encode( $body ),
                 )
@@ -1132,7 +1409,8 @@ final class ParcelCue_PTS {
             $context = array(
                 'api'            => 'legacy_tracking_api',
                 'http_code'      => $code,
-                'transaction_id' => $this->mask_id( $transaction_id ),
+                'transaction_id'     => $this->mask_id( $transaction_id ),
+                'transaction_id_raw' => $transaction_id,
                 'request'        => $body,
                 'response'       => is_array( $json ) ? $json : $raw,
             );

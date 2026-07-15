@@ -23,11 +23,11 @@
         $(this).closest('.parcelcue-pts-box').find('.parcelcue-pts-advanced').slideToggle(120);
     });
 
-    function saveTracking($button, saveOnly) {
+    function saveTracking($button) {
         var $box = $button.closest('.parcelcue-pts-box');
         var originalText = $button.data('default-text') || $button.text();
 
-        $box.find('.parcelcue-pts-save-button, .parcelcue-pts-save-only-button').prop('disabled', true);
+        $box.find('.parcelcue-pts-save-button').prop('disabled', true);
         $button.text(ParcelCuePTS.savingText);
         $box.find('.parcelcue-pts-sync-status').removeClass('parcelcue-pts-result-error parcelcue-pts-result-success').text(ParcelCuePTS.savingText);
 
@@ -46,8 +46,7 @@
                 mark_completed: $('#parcelcue_pts_mark_completed').is(':checked') ? '1' : '0',
                 manual_paypal_order_id: $('#parcelcue_pts_manual_paypal_order_id').val(),
                 manual_paypal_capture_id: $('#parcelcue_pts_manual_paypal_capture_id').val(),
-                manual_paypal_id: $('#parcelcue_pts_manual_paypal_order_id').val(),
-                save_only: saveOnly ? '1' : '0'
+                manual_paypal_id: $('#parcelcue_pts_manual_paypal_order_id').val()
             }
         }).done(function(response) {
             if (response && response.success) {
@@ -73,20 +72,16 @@
             }
             $box.find('.parcelcue-pts-sync-status').html(statusHtml || message).addClass('parcelcue-pts-result-error');
         }).always(function() {
-            $box.find('.parcelcue-pts-save-button, .parcelcue-pts-save-only-button').prop('disabled', false);
+            $box.find('.parcelcue-pts-save-button').prop('disabled', false);
             $button.text(originalText || ParcelCuePTS.syncButtonText);
         });
     }
 
     $(document).on('click', '.parcelcue-pts-save-button', function(e) {
         e.preventDefault();
-        saveTracking($(this), false);
+        saveTracking($(this));
     });
 
-    $(document).on('click', '.parcelcue-pts-save-only-button', function(e) {
-        e.preventDefault();
-        saveTracking($(this), true);
-    });
 
     $(document).on('click', '.parcelcue-pts-test-connection', function(e) {
         e.preventDefault();
