@@ -790,7 +790,7 @@ final class ParcelCue_PTS {
 
         $completed_message = '';
         $reload_page       = false;
-        if ( $mark_completed && ! $order->has_status( array( 'completed', 'cancelled', 'refunded', 'failed' ) ) ) {
+        if ( $mark_completed && ! $order->has_status( array( 'completed', 'delivered', 'cancelled', 'refunded', 'failed' ) ) ) {
             $order->update_status( 'completed', __( 'ParcelCue: Tracking saved and order marked as Completed.', 'parcelcue-tracking-for-woocommerce' ), true );
             $completed_message = __( ' Order marked as Completed.', 'parcelcue-tracking-for-woocommerce' );
             $reload_page       = true;
