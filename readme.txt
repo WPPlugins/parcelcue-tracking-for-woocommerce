@@ -4,7 +4,7 @@ Tags: woocommerce, paypal, tracking, shipment tracking, orders
 Requires at least: 6.2
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 1.1.6
+Stable tag: 1.1.7
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -101,6 +101,9 @@ PayPal User Agreement: https://www.paypal.com/us/legalhub/paypal/useragreement-f
 5. Save tracking for COD and other non-PayPal orders without sending tracking information to PayPal.
 
 == Changelog ==
+
+= 1.1.7 =
+* Keep existing Delivered orders visible in WooCommerce when ParcelCue Tracking Pro is deactivated. No order statuses are changed.
 
 = 1.1.6 =
 * Preserve orders already marked Delivered when saving tracking again, avoiding an unwanted change back to Completed and another WooCommerce Completed order email.

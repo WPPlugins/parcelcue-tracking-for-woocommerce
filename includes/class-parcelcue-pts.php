@@ -15,6 +15,11 @@ final class ParcelCue_PTS {
     }
 
     private function __construct() {
+        // Keep the stored status available when the optional Pro add-on is inactive.
+        // Let earlier registrations, including existing Pro versions, take precedence.
+        add_action( 'init', array( $this, 'register_delivered_order_status' ), 20 );
+        add_filter( 'wc_order_statuses', array( $this, 'add_delivered_order_status' ), 20 );
+
         add_action( 'admin_init', array( $this, 'register_settings' ) );
         add_action( 'admin_menu', array( $this, 'add_settings_page' ) );
         add_action( 'admin_enqueue_scripts', array( $this, 'enqueue_admin_assets' ) );
@@ -38,6 +43,44 @@ final class ParcelCue_PTS {
 
     public function is_woocommerce_active() {
         return class_exists( 'WooCommerce' ) && function_exists( 'wc_get_order' );
+    }
+
+    public function register_delivered_order_status() {
+        if ( ! $this->is_woocommerce_active() || get_post_status_object( 'wc-delivered' ) ) {
+            return;
+        }
+
+        register_post_status(
+            'wc-delivered',
+            array(
+                'label'                     => _x( 'Delivered', 'Order status', 'parcelcue-tracking-for-woocommerce' ),
+                'public'                    => true,
+                'exclude_from_search'       => false,
+                'show_in_admin_all_list'    => true,
+                'show_in_admin_status_list' => true,
+                /* translators: %s: order count. */
+                'label_count'               => _n_noop( 'Delivered <span class="count">(%s)</span>', 'Delivered <span class="count">(%s)</span>', 'parcelcue-tracking-for-woocommerce' ),
+            )
+        );
+    }
+
+    public function add_delivered_order_status( $statuses ) {
+        if ( ! is_array( $statuses ) || array_key_exists( 'wc-delivered', $statuses ) ) {
+            return $statuses;
+        }
+
+        $label = _x( 'Delivered', 'Order status', 'parcelcue-tracking-for-woocommerce' );
+        $result = array();
+        foreach ( $statuses as $status => $name ) {
+            $result[ $status ] = $name;
+            if ( 'wc-completed' === $status ) {
+                $result['wc-delivered'] = $label;
+            }
+        }
+        if ( ! isset( $result['wc-delivered'] ) ) {
+            $result['wc-delivered'] = $label;
+        }
+        return $result;
     }
 
     public function register_settings() {
@@ -358,7 +401,7 @@ final class ParcelCue_PTS {
 
             <ul>
                 <li><?php esc_html_e( 'Delivery-status monitoring', 'parcelcue-tracking-for-woocommerce' ); ?></li>
-                <li><?php esc_html_e( 'Delivered order status', 'parcelcue-tracking-for-woocommerce' ); ?></li>
+                <li><?php esc_html_e( 'Automatic Delivered order status updates', 'parcelcue-tracking-for-woocommerce' ); ?></li>
                 <li><?php esc_html_e( 'Custom delivered email templates', 'parcelcue-tracking-for-woocommerce' ); ?></li>
                 <li><?php esc_html_e( 'TrackingMore delivery monitoring integration', 'parcelcue-tracking-for-woocommerce' ); ?></li>
             </ul>
