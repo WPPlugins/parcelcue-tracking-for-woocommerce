@@ -4,7 +4,7 @@ Tags: woocommerce, paypal, tracking, shipment tracking, orders
 Requires at least: 6.2
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 1.1.7
+Stable tag: 1.1.9
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -37,10 +37,10 @@ ParcelCue does not replace WooCommerce, PayPal, or your shipping carrier. It pro
 
 1. Upload the plugin ZIP through Plugins > Add New > Upload Plugin, or install it from the WordPress.org plugin directory when available.
 2. Activate the plugin.
-3. Go to WooCommerce > ParcelCue Tracking.
-4. Add your Live PayPal REST API Client ID and Client Secret if you want PayPal tracking sync.
-5. Use Sandbox/Test mode only if your PayPal checkout is also using PayPal Sandbox/Test mode.
-6. Open a WooCommerce order and use the ParcelCue Shipment Tracking box.
+3. Go to WooCommerce > ParcelCue Tracking and select Open Orders.
+4. Open an order and use the ParcelCue Shipment Tracking box to save tracking.
+5. For optional PayPal tracking sync, expand PayPal sync on the ParcelCue Tracking settings page to enter your Live PayPal REST API credentials.
+6. Use Sandbox/Test mode only if your PayPal checkout is also using PayPal Sandbox/Test mode.
 
 == Frequently Asked Questions ==
 
@@ -101,6 +101,15 @@ PayPal User Agreement: https://www.paypal.com/us/legalhub/paypal/useragreement-f
 5. Save tracking for COD and other non-PayPal orders without sending tracking information to PayPal.
 
 == Changelog ==
+
+= 1.1.9 =
+* Move the order completion checkbox and manual PayPal fields into a single collapsed More options section.
+* Show a short completion and email note when saving tracking would mark an eligible order as Completed. Existing defaults and save behavior are unchanged.
+
+= 1.1.8 =
+* Start with a quick guide and a direct link to WooCommerce orders.
+* Group existing settings under PayPal sync, Tracking defaults, and Troubleshooting. Keep the active Sandbox warning visible.
+* Simplify the order tracking box and the optional Pro tab without changing tracking, order status, email, or PayPal sync behavior.
 
 = 1.1.7 =
 * Keep existing Delivered orders visible in WooCommerce when ParcelCue Tracking Pro is deactivated. No order statuses are changed.

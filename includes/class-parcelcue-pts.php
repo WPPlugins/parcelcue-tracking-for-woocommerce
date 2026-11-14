@@ -230,7 +230,7 @@ final class ParcelCue_PTS {
         <div class="wrap parcelcue-pts-settings-wrap">
             <h1><?php esc_html_e( 'ParcelCue Tracking', 'parcelcue-tracking-for-woocommerce' ); ?></h1>
             <p class="description">
-                <?php esc_html_e( 'Add shipment tracking to WooCommerce orders, mark orders as Completed if needed, and sync tracking details to PayPal when possible.', 'parcelcue-tracking-for-woocommerce' ); ?>
+                <?php esc_html_e( 'Add shipment tracking to your WooCommerce orders.', 'parcelcue-tracking-for-woocommerce' ); ?>
             </p>
 
             <?php if ( ! $this->is_woocommerce_active() ) : ?>
@@ -244,139 +244,174 @@ final class ParcelCue_PTS {
             </h2>
 
             <?php if ( 'tracking_paypal' === $active_tab ) : ?>
-                <form method="post" action="options.php" class="parcelcue-pts-settings-form">
-                <?php settings_fields( 'parcelcue_pts_settings_group' ); ?>
+                <div class="parcelcue-pts-card parcelcue-pts-quickstart">
+                    <h2><?php esc_html_e( 'Add tracking to an order', 'parcelcue-tracking-for-woocommerce' ); ?></h2>
+                    <p><?php esc_html_e( 'Open an order, enter the tracking number, choose a carrier, and save.', 'parcelcue-tracking-for-woocommerce' ); ?></p>
+                    <?php if ( $this->is_woocommerce_active() ) : ?>
+                        <?php
+                        $uses_hpos = function_exists( 'wc_get_container' ) && class_exists( '\Automattic\WooCommerce\Utilities\OrderUtil' ) && \Automattic\WooCommerce\Utilities\OrderUtil::custom_orders_table_usage_is_enabled();
+                        $orders_url = admin_url( $uses_hpos ? 'admin.php?page=wc-orders' : 'edit.php?post_type=shop_order' );
+                        ?>
+                        <p><a class="button button-primary" href="<?php echo esc_url( $orders_url ); ?>"><?php esc_html_e( 'Open Orders', 'parcelcue-tracking-for-woocommerce' ); ?></a></p>
+                    <?php endif; ?>
+                    <p class="description"><?php esc_html_e( 'You do not need PayPal to save tracking.', 'parcelcue-tracking-for-woocommerce' ); ?></p>
+                </div>
 
-                <div class="parcelcue-pts-card">
-                    <h2><?php esc_html_e( 'PayPal API Credentials', 'parcelcue-tracking-for-woocommerce' ); ?></h2>
-                    <p class="description">
-                        <?php esc_html_e( 'ParcelCue uses PayPal REST API credentials to send tracking numbers to PayPal for PayPal-paid orders. Use credentials from the same PayPal Business account that receives your WooCommerce PayPal payments.', 'parcelcue-tracking-for-woocommerce' ); ?>
-                    </p>
-                    <p class="description">
-                        <?php esc_html_e( 'Your PayPal payment gateway may connect to PayPal automatically. ParcelCue still needs REST API credentials so it can send tracking information to PayPal. You do not need to use the exact same PayPal app as your payment gateway, but the credentials must belong to the same PayPal Business account and the same Live or Sandbox environment.', 'parcelcue-tracking-for-woocommerce' ); ?>
-                    </p>
-                    <details class="parcelcue-pts-help-details">
-                        <summary><?php esc_html_e( 'How to find PayPal REST API credentials', 'parcelcue-tracking-for-woocommerce' ); ?></summary>
-                        <ol>
-                            <li><?php esc_html_e( 'Log in to the PayPal Developer Dashboard with the PayPal Business account that receives your store payments.', 'parcelcue-tracking-for-woocommerce' ); ?></li>
-                            <li><?php esc_html_e( 'Open Apps & Credentials.', 'parcelcue-tracking-for-woocommerce' ); ?></li>
-                            <li><?php esc_html_e( 'Choose Live for real orders or Sandbox for test orders.', 'parcelcue-tracking-for-woocommerce' ); ?></li>
-                            <li><?php esc_html_e( 'Create or open a REST API app, then copy the Client ID and Secret into ParcelCue.', 'parcelcue-tracking-for-woocommerce' ); ?></li>
-                        </ol>
-                        <p class="description">
-                            <?php esc_html_e( 'If you only have a personal PayPal account and cannot create Live REST API credentials, you can still save tracking in WooCommerce, but ParcelCue cannot sync tracking to PayPal.', 'parcelcue-tracking-for-woocommerce' ); ?>
-                        </p>
+                <?php if ( 'sandbox' === $active_mode ) : ?>
+                    <div class="notice notice-warning inline parcelcue-pts-settings-mode"><p><?php esc_html_e( 'PayPal Sandbox is active. ParcelCue syncs to the test environment, not Live PayPal.', 'parcelcue-tracking-for-woocommerce' ); ?></p></div>
+                <?php endif; ?>
+
+                <form method="post" action="options.php" class="parcelcue-pts-settings-form" aria-label="<?php esc_attr_e( 'ParcelCue tracking settings', 'parcelcue-tracking-for-woocommerce' ); ?>">
+                    <?php settings_fields( 'parcelcue_pts_settings_group' ); ?>
+
+                    <details class="parcelcue-pts-section">
+                        <summary>
+                            <span class="parcelcue-pts-section-title"><?php esc_html_e( 'PayPal sync', 'parcelcue-tracking-for-woocommerce' ); ?></span>
+                            <span class="parcelcue-pts-section-note"><?php esc_html_e( 'Optional. Send tracking to PayPal for PayPal-paid orders.', 'parcelcue-tracking-for-woocommerce' ); ?></span>
+                        </summary>
+                        <div class="parcelcue-pts-section-body">
+                            <h3><?php esc_html_e( 'Live PayPal credentials', 'parcelcue-tracking-for-woocommerce' ); ?></h3>
+                            <p class="description">
+                                <?php esc_html_e( 'Use REST API credentials from the PayPal Business account that receives your store payments. You can use a different app from your checkout, but the PayPal account and environment must match.', 'parcelcue-tracking-for-woocommerce' ); ?>
+                            </p>
+                            <details class="parcelcue-pts-help-details">
+                                <summary><?php esc_html_e( 'How to find PayPal REST API credentials', 'parcelcue-tracking-for-woocommerce' ); ?></summary>
+                                <ol>
+                                    <li><?php esc_html_e( 'Log in to the PayPal Developer Dashboard with the PayPal Business account that receives your store payments.', 'parcelcue-tracking-for-woocommerce' ); ?></li>
+                                    <li><?php esc_html_e( 'Open Apps & Credentials.', 'parcelcue-tracking-for-woocommerce' ); ?></li>
+                                    <li><?php esc_html_e( 'Choose Live for real orders or Sandbox for test orders.', 'parcelcue-tracking-for-woocommerce' ); ?></li>
+                                    <li><?php esc_html_e( 'Create or open a REST API app, then copy the Client ID and Secret into ParcelCue.', 'parcelcue-tracking-for-woocommerce' ); ?></li>
+                                </ol>
+                                <p class="description">
+                                    <?php esc_html_e( 'If you only have a personal PayPal account and cannot create Live REST API credentials, you can still save tracking in WooCommerce, but ParcelCue cannot sync tracking to PayPal.', 'parcelcue-tracking-for-woocommerce' ); ?>
+                                </p>
+                            </details>
+                            <input type="hidden" name="<?php echo esc_attr( $this->option_name ); ?>[mode]" value="live">
+                            <table class="form-table" role="presentation">
+                                <tr>
+                                    <th scope="row"><label for="parcelcue_pts_live_client_id"><?php esc_html_e( 'Live Client ID', 'parcelcue-tracking-for-woocommerce' ); ?></label></th>
+                                    <td>
+                                        <input id="parcelcue_pts_live_client_id" type="text" class="regular-text parcelcue-pts-client-id-field" name="<?php echo esc_attr( $this->option_name ); ?>[live_client_id]" value="<?php echo esc_attr( $settings['live_client_id'] ); ?>" autocomplete="off">
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <th scope="row"><label for="parcelcue_pts_live_client_secret"><?php esc_html_e( 'Live Client Secret', 'parcelcue-tracking-for-woocommerce' ); ?></label></th>
+                                    <td>
+                                        <input id="parcelcue_pts_live_client_secret" type="password" class="regular-text parcelcue-pts-client-secret-field" name="<?php echo esc_attr( $this->option_name ); ?>[live_client_secret]" value="" placeholder="<?php echo esc_attr( $live_secret_saved ? __( 'Saved. Leave blank to keep current secret.', 'parcelcue-tracking-for-woocommerce' ) : __( 'Not saved yet.', 'parcelcue-tracking-for-woocommerce' ) ); ?>" autocomplete="new-password">
+                                        <p class="description"><?php esc_html_e( 'The secret is stored on this WordPress site and remains hidden after saving.', 'parcelcue-tracking-for-woocommerce' ); ?></p>
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <th scope="row"><?php esc_html_e( 'Connection test', 'parcelcue-tracking-for-woocommerce' ); ?></th>
+                                    <td>
+                                        <button type="button" class="button parcelcue-pts-test-connection" data-mode="live" data-client-id="#parcelcue_pts_live_client_id" data-client-secret="#parcelcue_pts_live_client_secret"><?php esc_html_e( 'Test Live Connection', 'parcelcue-tracking-for-woocommerce' ); ?></button>
+                                        <span class="parcelcue-pts-test-result parcelcue-pts-inline-result" data-mode="live"></span>
+                                        <p class="description"><?php esc_html_e( 'This verifies your Live PayPal API credentials. Use Live credentials from the PayPal Business account that receives your real WooCommerce payments.', 'parcelcue-tracking-for-woocommerce' ); ?></p>
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <th scope="row"><?php esc_html_e( 'PayPal sync', 'parcelcue-tracking-for-woocommerce' ); ?></th>
+                                    <td>
+                                        <label><input type="checkbox" name="<?php echo esc_attr( $this->option_name ); ?>[auto_sync]" value="yes" <?php checked( $settings['auto_sync'], 'yes' ); ?>> <?php esc_html_e( 'Automatically sync tracking to PayPal when tracking is saved', 'parcelcue-tracking-for-woocommerce' ); ?></label>
+                                    </td>
+                                </tr>
+                            </table>
+
+                            <div class="parcelcue-pts-sandbox-card">
+                                <h3><?php esc_html_e( 'Testing / Sandbox', 'parcelcue-tracking-for-woocommerce' ); ?></h3>
+                                <p class="description">
+                                    <?php esc_html_e( 'Only use Sandbox/Test mode if your WooCommerce PayPal checkout is also running in PayPal Sandbox/Test mode. Sandbox credentials must come from the matching sandbox business account.', 'parcelcue-tracking-for-woocommerce' ); ?>
+                                </p>
+                                <p>
+                                    <label>
+                                        <input type="checkbox" id="parcelcue_pts_enable_sandbox" name="<?php echo esc_attr( $this->option_name ); ?>[mode]" value="sandbox" <?php checked( $active_mode, 'sandbox' ); ?>>
+                                        <strong><?php esc_html_e( 'Enable Sandbox/Test mode', 'parcelcue-tracking-for-woocommerce' ); ?></strong>
+                                    </label>
+                                </p>
+                                <div class="parcelcue-pts-sandbox-fields" <?php echo ( 'sandbox' === $active_mode ) ? '' : 'style="display:none;"'; ?>>
+                                    <div class="notice notice-warning inline parcelcue-pts-mode-warning"><p>
+                                        <?php esc_html_e( 'When Sandbox/Test mode is enabled, tracking is sent to PayPal Sandbox, not Live PayPal. Test orders must be paid through PayPal Sandbox.', 'parcelcue-tracking-for-woocommerce' ); ?>
+                                    </p></div>
+                                    <table class="form-table" role="presentation">
+                                        <tr>
+                                            <th scope="row"><label for="parcelcue_pts_sandbox_client_id"><?php esc_html_e( 'Sandbox Client ID', 'parcelcue-tracking-for-woocommerce' ); ?></label></th>
+                                            <td>
+                                                <input id="parcelcue_pts_sandbox_client_id" type="text" class="regular-text parcelcue-pts-client-id-field" name="<?php echo esc_attr( $this->option_name ); ?>[sandbox_client_id]" value="<?php echo esc_attr( $settings['sandbox_client_id'] ); ?>" autocomplete="off">
+                                            </td>
+                                        </tr>
+                                        <tr>
+                                            <th scope="row"><label for="parcelcue_pts_sandbox_client_secret"><?php esc_html_e( 'Sandbox Client Secret', 'parcelcue-tracking-for-woocommerce' ); ?></label></th>
+                                            <td>
+                                                <input id="parcelcue_pts_sandbox_client_secret" type="password" class="regular-text parcelcue-pts-client-secret-field" name="<?php echo esc_attr( $this->option_name ); ?>[sandbox_client_secret]" value="" placeholder="<?php echo esc_attr( $sandbox_secret_saved ? __( 'Saved. Leave blank to keep current secret.', 'parcelcue-tracking-for-woocommerce' ) : __( 'Not saved yet.', 'parcelcue-tracking-for-woocommerce' ) ); ?>" autocomplete="new-password">
+                                            </td>
+                                        </tr>
+                                        <tr>
+                                            <th scope="row"><?php esc_html_e( 'Sandbox connection test', 'parcelcue-tracking-for-woocommerce' ); ?></th>
+                                            <td>
+                                                <button type="button" class="button parcelcue-pts-test-connection" data-mode="sandbox" data-client-id="#parcelcue_pts_sandbox_client_id" data-client-secret="#parcelcue_pts_sandbox_client_secret"><?php esc_html_e( 'Test Sandbox Connection', 'parcelcue-tracking-for-woocommerce' ); ?></button>
+                                                <span class="parcelcue-pts-test-result parcelcue-pts-inline-result" data-mode="sandbox"></span>
+                                            </td>
+                                        </tr>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
                     </details>
-                    <input type="hidden" name="<?php echo esc_attr( $this->option_name ); ?>[mode]" value="live">
-                    <table class="form-table" role="presentation">
-                        <tr>
-                            <th scope="row"><label for="parcelcue_pts_live_client_id"><?php esc_html_e( 'Live Client ID', 'parcelcue-tracking-for-woocommerce' ); ?></label></th>
-                            <td>
-                                <input id="parcelcue_pts_live_client_id" type="text" class="regular-text parcelcue-pts-client-id-field" name="<?php echo esc_attr( $this->option_name ); ?>[live_client_id]" value="<?php echo esc_attr( $settings['live_client_id'] ); ?>" autocomplete="off">
-                            </td>
-                        </tr>
-                        <tr>
-                            <th scope="row"><label for="parcelcue_pts_live_client_secret"><?php esc_html_e( 'Live Client Secret', 'parcelcue-tracking-for-woocommerce' ); ?></label></th>
-                            <td>
-                                <input id="parcelcue_pts_live_client_secret" type="password" class="regular-text parcelcue-pts-client-secret-field" name="<?php echo esc_attr( $this->option_name ); ?>[live_client_secret]" value="" placeholder="<?php echo esc_attr( $live_secret_saved ? __( 'Saved. Leave blank to keep current secret.', 'parcelcue-tracking-for-woocommerce' ) : __( 'Not saved yet.', 'parcelcue-tracking-for-woocommerce' ) ); ?>" autocomplete="new-password">
-                                <p class="description"><?php esc_html_e( 'The secret is stored on this WordPress site and remains hidden after saving.', 'parcelcue-tracking-for-woocommerce' ); ?></p>
-                            </td>
-                        </tr>
-                        <tr>
-                            <th scope="row"><?php esc_html_e( 'Connection test', 'parcelcue-tracking-for-woocommerce' ); ?></th>
-                            <td>
-                                <button type="button" class="button parcelcue-pts-test-connection" data-mode="live" data-client-id="#parcelcue_pts_live_client_id" data-client-secret="#parcelcue_pts_live_client_secret"><?php esc_html_e( 'Test Live Connection', 'parcelcue-tracking-for-woocommerce' ); ?></button>
-                                <span class="parcelcue-pts-test-result parcelcue-pts-inline-result" data-mode="live"></span>
-                                <p class="description"><?php esc_html_e( 'This verifies your Live PayPal API credentials. Use Live credentials from the PayPal Business account that receives your real WooCommerce payments.', 'parcelcue-tracking-for-woocommerce' ); ?></p>
-                            </td>
-                        </tr>
-                    </table>
-                </div>
 
-                <div class="parcelcue-pts-card parcelcue-pts-sandbox-card">
-                    <h2><?php esc_html_e( 'Testing / Sandbox', 'parcelcue-tracking-for-woocommerce' ); ?></h2>
-                    <p class="description">
-                        <?php esc_html_e( 'Only use Sandbox/Test mode if your WooCommerce PayPal checkout is also running in PayPal Sandbox/Test mode. Sandbox credentials must come from the matching sandbox business account.', 'parcelcue-tracking-for-woocommerce' ); ?>
-                    </p>
-                    <p>
-                        <label>
-                            <input type="checkbox" id="parcelcue_pts_enable_sandbox" name="<?php echo esc_attr( $this->option_name ); ?>[mode]" value="sandbox" <?php checked( $active_mode, 'sandbox' ); ?>>
-                            <strong><?php esc_html_e( 'Enable Sandbox/Test mode', 'parcelcue-tracking-for-woocommerce' ); ?></strong>
-                        </label>
-                    </p>
-                    <div class="notice notice-warning inline parcelcue-pts-mode-warning"><p>
-                        <?php esc_html_e( 'When Sandbox/Test mode is enabled, tracking is sent to PayPal Sandbox, not Live PayPal. Test orders must be paid through PayPal Sandbox.', 'parcelcue-tracking-for-woocommerce' ); ?>
-                    </p></div>
-                    <div class="parcelcue-pts-sandbox-fields" <?php echo ( 'sandbox' === $active_mode ) ? '' : 'style="display:none;"'; ?>>
-                        <table class="form-table" role="presentation">
-                            <tr>
-                                <th scope="row"><label for="parcelcue_pts_sandbox_client_id"><?php esc_html_e( 'Sandbox Client ID', 'parcelcue-tracking-for-woocommerce' ); ?></label></th>
-                                <td>
-                                    <input id="parcelcue_pts_sandbox_client_id" type="text" class="regular-text parcelcue-pts-client-id-field" name="<?php echo esc_attr( $this->option_name ); ?>[sandbox_client_id]" value="<?php echo esc_attr( $settings['sandbox_client_id'] ); ?>" autocomplete="off">
-                                </td>
-                            </tr>
-                            <tr>
-                                <th scope="row"><label for="parcelcue_pts_sandbox_client_secret"><?php esc_html_e( 'Sandbox Client Secret', 'parcelcue-tracking-for-woocommerce' ); ?></label></th>
-                                <td>
-                                    <input id="parcelcue_pts_sandbox_client_secret" type="password" class="regular-text parcelcue-pts-client-secret-field" name="<?php echo esc_attr( $this->option_name ); ?>[sandbox_client_secret]" value="" placeholder="<?php echo esc_attr( $sandbox_secret_saved ? __( 'Saved. Leave blank to keep current secret.', 'parcelcue-tracking-for-woocommerce' ) : __( 'Not saved yet.', 'parcelcue-tracking-for-woocommerce' ) ); ?>" autocomplete="new-password">
-                                </td>
-                            </tr>
-                            <tr>
-                                <th scope="row"><?php esc_html_e( 'Sandbox connection test', 'parcelcue-tracking-for-woocommerce' ); ?></th>
-                                <td>
-                                    <button type="button" class="button parcelcue-pts-test-connection" data-mode="sandbox" data-client-id="#parcelcue_pts_sandbox_client_id" data-client-secret="#parcelcue_pts_sandbox_client_secret"><?php esc_html_e( 'Test Sandbox Connection', 'parcelcue-tracking-for-woocommerce' ); ?></button>
-                                    <span class="parcelcue-pts-test-result parcelcue-pts-inline-result" data-mode="sandbox"></span>
-                                </td>
-                            </tr>
-                        </table>
-                    </div>
-                </div>
+                    <details class="parcelcue-pts-section">
+                        <summary>
+                            <span class="parcelcue-pts-section-title"><?php esc_html_e( 'Tracking defaults', 'parcelcue-tracking-for-woocommerce' ); ?></span>
+                            <span class="parcelcue-pts-section-note"><?php esc_html_e( 'Default carrier, order completion, and customer emails.', 'parcelcue-tracking-for-woocommerce' ); ?></span>
+                        </summary>
+                        <div class="parcelcue-pts-section-body">
+                            <table class="form-table" role="presentation">
+                                <tr>
+                                    <th scope="row"><label for="parcelcue_pts_default_carrier"><?php esc_html_e( 'Default carrier', 'parcelcue-tracking-for-woocommerce' ); ?></label></th>
+                                    <td>
+                                        <select id="parcelcue_pts_default_carrier" name="<?php echo esc_attr( $this->option_name ); ?>[default_carrier]">
+                                            <?php foreach ( $carriers as $code => $label ) : ?>
+                                                <option value="<?php echo esc_attr( $code ); ?>" <?php selected( $settings['default_carrier'], $code ); ?>><?php echo esc_html( $label ); ?></option>
+                                            <?php endforeach; ?>
+                                        </select>
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <th scope="row"><?php esc_html_e( 'After saving tracking', 'parcelcue-tracking-for-woocommerce' ); ?></th>
+                                    <td>
+                                        <label><input type="checkbox" name="<?php echo esc_attr( $this->option_name ); ?>[mark_completed_default]" value="yes" <?php checked( $settings['mark_completed_default'], 'yes' ); ?>> <?php esc_html_e( 'Mark order as Completed by default', 'parcelcue-tracking-for-woocommerce' ); ?></label>
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <th scope="row"><?php esc_html_e( 'Completed order email', 'parcelcue-tracking-for-woocommerce' ); ?></th>
+                                    <td>
+                                        <label><input type="checkbox" name="<?php echo esc_attr( $this->option_name ); ?>[include_tracking_email]" value="yes" <?php checked( $settings['include_tracking_email'], 'yes' ); ?>> <?php esc_html_e( 'Include tracking info in WooCommerce completed order emails', 'parcelcue-tracking-for-woocommerce' ); ?></label>
+                                        <p class="description"><?php esc_html_e( 'When ParcelCue tracking is saved, the customer completed-order email will include the carrier, tracking number, and shipped date.', 'parcelcue-tracking-for-woocommerce' ); ?></p>
+                                    </td>
+                                </tr>
+                            </table>
+                        </div>
+                    </details>
 
-                <div class="parcelcue-pts-card">
-                    <h2><?php esc_html_e( 'Default Tracking Settings', 'parcelcue-tracking-for-woocommerce' ); ?></h2>
-                    <table class="form-table" role="presentation">
-                        <tr>
-                            <th scope="row"><label for="parcelcue_pts_default_carrier"><?php esc_html_e( 'Default carrier', 'parcelcue-tracking-for-woocommerce' ); ?></label></th>
-                            <td>
-                                <select id="parcelcue_pts_default_carrier" name="<?php echo esc_attr( $this->option_name ); ?>[default_carrier]">
-                                    <?php foreach ( $carriers as $code => $label ) : ?>
-                                        <option value="<?php echo esc_attr( $code ); ?>" <?php selected( $settings['default_carrier'], $code ); ?>><?php echo esc_html( $label ); ?></option>
-                                    <?php endforeach; ?>
-                                </select>
-                            </td>
-                        </tr>
-                        <tr>
-                            <th scope="row"><?php esc_html_e( 'After saving tracking', 'parcelcue-tracking-for-woocommerce' ); ?></th>
-                            <td>
-                                <label><input type="checkbox" name="<?php echo esc_attr( $this->option_name ); ?>[mark_completed_default]" value="yes" <?php checked( $settings['mark_completed_default'], 'yes' ); ?>> <?php esc_html_e( 'Mark order as Completed by default', 'parcelcue-tracking-for-woocommerce' ); ?></label>
-                            </td>
-                        </tr>
-                        <tr>
-                            <th scope="row"><?php esc_html_e( 'Completed order email', 'parcelcue-tracking-for-woocommerce' ); ?></th>
-                            <td>
-                                <label><input type="checkbox" name="<?php echo esc_attr( $this->option_name ); ?>[include_tracking_email]" value="yes" <?php checked( $settings['include_tracking_email'], 'yes' ); ?>> <?php esc_html_e( 'Include tracking info in WooCommerce completed order emails', 'parcelcue-tracking-for-woocommerce' ); ?></label>
-                                <p class="description"><?php esc_html_e( 'When ParcelCue tracking is saved, the customer completed-order email will include the carrier, tracking number, and shipped date.', 'parcelcue-tracking-for-woocommerce' ); ?></p>
-                            </td>
-                        </tr>
-                        <tr>
-                            <th scope="row"><?php esc_html_e( 'PayPal sync', 'parcelcue-tracking-for-woocommerce' ); ?></th>
-                            <td>
-                                <label><input type="checkbox" name="<?php echo esc_attr( $this->option_name ); ?>[auto_sync]" value="yes" <?php checked( $settings['auto_sync'], 'yes' ); ?>> <?php esc_html_e( 'Automatically sync tracking to PayPal when tracking is saved', 'parcelcue-tracking-for-woocommerce' ); ?></label>
-                            </td>
-                        </tr>
-                        <tr>
-                            <th scope="row"><?php esc_html_e( 'Debugging', 'parcelcue-tracking-for-woocommerce' ); ?></th>
-                            <td>
-                                <label><input type="checkbox" name="<?php echo esc_attr( $this->option_name ); ?>[debug_logs]" value="yes" <?php checked( $settings['debug_logs'], 'yes' ); ?>> <?php esc_html_e( 'Save detailed logs for troubleshooting', 'parcelcue-tracking-for-woocommerce' ); ?></label>
-                            </td>
-                        </tr>
-                    </table>
-                </div>
+                    <details class="parcelcue-pts-section">
+                        <summary>
+                            <span class="parcelcue-pts-section-title"><?php esc_html_e( 'Troubleshooting', 'parcelcue-tracking-for-woocommerce' ); ?></span>
+                            <span class="parcelcue-pts-section-note"><?php esc_html_e( 'Debug logging and recent sync activity.', 'parcelcue-tracking-for-woocommerce' ); ?></span>
+                        </summary>
+                        <div class="parcelcue-pts-section-body">
+                            <table class="form-table" role="presentation">
+                                <tr>
+                                    <th scope="row"><?php esc_html_e( 'Debugging', 'parcelcue-tracking-for-woocommerce' ); ?></th>
+                                    <td>
+                                        <label><input type="checkbox" name="<?php echo esc_attr( $this->option_name ); ?>[debug_logs]" value="yes" <?php checked( $settings['debug_logs'], 'yes' ); ?>> <?php esc_html_e( 'Save detailed logs for troubleshooting', 'parcelcue-tracking-for-woocommerce' ); ?></label>
+                                    </td>
+                                </tr>
+                            </table>
+                            <?php $this->render_recent_logs(); ?>
+                        </div>
+                    </details>
 
-                <?php submit_button(); ?>
-            </form>
-
-            <?php $this->render_recent_logs(); ?>
+                    <?php submit_button(); ?>
+                </form>
             <?php elseif ( 'pro' === $active_tab ) : ?>
                 <?php $this->render_pro_preview_card(); ?>
             <?php else : ?>
@@ -390,29 +425,22 @@ final class ParcelCue_PTS {
         ?>
         <div class="parcelcue-pts-card parcelcue-pts-pro-preview">
             <div class="parcelcue-pts-pro-badge">
-                <?php esc_html_e( 'Optional Add-on', 'parcelcue-tracking-for-woocommerce' ); ?>
+                <?php esc_html_e( 'Optional add-on', 'parcelcue-tracking-for-woocommerce' ); ?>
             </div>
 
             <h2><?php esc_html_e( 'ParcelCue Tracking Pro', 'parcelcue-tracking-for-woocommerce' ); ?></h2>
 
             <p>
-                <?php esc_html_e( 'ParcelCue Tracking Pro is an optional add-on for stores that need delivered workflow automation, delivery-status monitoring, and custom delivered follow-up emails.', 'parcelcue-tracking-for-woocommerce' ); ?>
+                <?php esc_html_e( 'Pro monitors your shipments after they leave the store. It can mark orders as Delivered and send a custom follow-up email.', 'parcelcue-tracking-for-woocommerce' ); ?>
             </p>
 
-            <ul>
-                <li><?php esc_html_e( 'Delivery-status monitoring', 'parcelcue-tracking-for-woocommerce' ); ?></li>
-                <li><?php esc_html_e( 'Automatic Delivered order status updates', 'parcelcue-tracking-for-woocommerce' ); ?></li>
-                <li><?php esc_html_e( 'Custom delivered email templates', 'parcelcue-tracking-for-woocommerce' ); ?></li>
-                <li><?php esc_html_e( 'TrackingMore delivery monitoring integration', 'parcelcue-tracking-for-woocommerce' ); ?></li>
-            </ul>
-
             <p class="parcelcue-pts-pro-note">
-                <?php esc_html_e( 'No upgrade is required to keep using the current tracking, PayPal sync, and completed-order email features in this free plugin.', 'parcelcue-tracking-for-woocommerce' ); ?>
+                <?php esc_html_e( 'You do not need Pro to add tracking to orders, include it in WooCommerce completed-order emails, or sync tracking to PayPal.', 'parcelcue-tracking-for-woocommerce' ); ?>
             </p>
 
             <p>
                 <a href="<?php echo esc_url( 'https://storeopswp.com/' ); ?>" target="_blank" rel="noopener noreferrer" class="button button-secondary">
-                    <?php esc_html_e( 'Visit StoreOpsWP', 'parcelcue-tracking-for-woocommerce' ); ?>
+                    <?php esc_html_e( 'Learn about Pro', 'parcelcue-tracking-for-woocommerce' ); ?>
                 </a>
             </p>
         </div>
@@ -501,16 +529,10 @@ final class ParcelCue_PTS {
         wp_nonce_field( 'parcelcue_pts_order_action', 'parcelcue_pts_order_nonce' );
         ?>
         <div class="parcelcue-pts-box" data-order-id="<?php echo esc_attr( $order_id ); ?>">
-            <?php if ( ! empty( $detected['is_paypal'] ) ) : ?>
-                <?php if ( 'sandbox' === $settings['mode'] ) : ?>
-                    <div class="parcelcue-pts-mode-notice parcelcue-pts-mode-sandbox">
-                        <?php esc_html_e( 'Sandbox/Test mode is enabled. Tracking will be sent to PayPal Sandbox, not Live PayPal.', 'parcelcue-tracking-for-woocommerce' ); ?>
-                    </div>
-                <?php else : ?>
-                    <div class="parcelcue-pts-mode-notice parcelcue-pts-mode-live">
-                        <?php esc_html_e( 'Live mode is enabled. Tracking will be sent to your live PayPal account.', 'parcelcue-tracking-for-woocommerce' ); ?>
-                    </div>
-                <?php endif; ?>
+            <?php if ( ! empty( $detected['is_paypal'] ) && 'sandbox' === $settings['mode'] ) : ?>
+                <div class="parcelcue-pts-mode-notice parcelcue-pts-mode-sandbox">
+                    <?php esc_html_e( 'Sandbox/Test mode is enabled. Tracking will be sent to PayPal Sandbox, not Live PayPal.', 'parcelcue-tracking-for-woocommerce' ); ?>
+                </div>
             <?php endif; ?>
 
             <p class="parcelcue-pts-field">
@@ -549,12 +571,12 @@ final class ParcelCue_PTS {
             do_action( 'parcelcue_tracking_after_order_tracking_fields', $order );
             ?>
 
-            <p class="parcelcue-pts-checkbox">
-                <label>
-                    <input type="checkbox" id="parcelcue_pts_mark_completed" value="1" <?php checked( $settings['mark_completed_default'], 'yes' ); ?>>
-                    <?php esc_html_e( 'Mark this order as Completed and send the WooCommerce completed order email', 'parcelcue-tracking-for-woocommerce' ); ?>
-                </label>
-            </p>
+            <?php // Match the existing save handler's status guard for this display-only hint. ?>
+            <?php if ( ! $order->has_status( array( 'completed', 'delivered', 'cancelled', 'refunded', 'failed' ) ) ) : ?>
+                <p class="description parcelcue-pts-completion-note"<?php echo 'yes' === $settings['mark_completed_default'] ? '' : ' hidden'; ?>>
+                    <?php esc_html_e( 'Saving marks this order as Completed and can send the customer email.', 'parcelcue-tracking-for-woocommerce' ); ?>
+                </p>
+            <?php endif; ?>
 
             <?php
             $button_text = ! empty( $detected['is_paypal'] )
@@ -566,30 +588,47 @@ final class ParcelCue_PTS {
                 <p class="description parcelcue-pts-paypal-sync-note"><?php esc_html_e( 'ParcelCue will update PayPal when the tracking number or carrier changes.', 'parcelcue-tracking-for-woocommerce' ); ?></p>
             <?php endif; ?>
 
-            <div class="parcelcue-pts-status-wrap">
-                <strong><?php esc_html_e( 'PayPal sync:', 'parcelcue-tracking-for-woocommerce' ); ?></strong>
-                <div class="parcelcue-pts-sync-status">
-                    <?php echo wp_kses_post( $this->format_sync_status( $order ) ); ?>
+            <div class="parcelcue-pts-status-wrap<?php echo empty( $detected['is_paypal'] ) ? ' parcelcue-pts-status-wrap-basic' : ''; ?>">
+                <?php if ( ! empty( $detected['is_paypal'] ) ) : ?>
+                    <strong><?php esc_html_e( 'PayPal sync:', 'parcelcue-tracking-for-woocommerce' ); ?></strong>
+                <?php endif; ?>
+                <div class="parcelcue-pts-sync-status" role="status"><?php
+                    if ( ! empty( $detected['is_paypal'] ) || $order->get_meta( '_parcelcue_pts_last_sync_status', true ) ) {
+                        echo wp_kses_post( $this->format_sync_status( $order ) );
+                    }
+                ?></div>
+            </div>
+
+            <details class="parcelcue-pts-advanced-details">
+                <summary><?php esc_html_e( 'More options', 'parcelcue-tracking-for-woocommerce' ); ?></summary>
+                <div class="parcelcue-pts-advanced">
+                    <p class="parcelcue-pts-checkbox">
+                        <label>
+                            <input type="checkbox" id="parcelcue_pts_mark_completed" value="1" <?php checked( $settings['mark_completed_default'], 'yes' ); ?>>
+                            <?php esc_html_e( 'Mark this order as Completed and send the WooCommerce completed order email', 'parcelcue-tracking-for-woocommerce' ); ?>
+                        </label>
+                    </p>
+
+                    <?php if ( ! empty( $detected['is_paypal'] ) && 'live' === $settings['mode'] ) : ?>
+                        <div class="parcelcue-pts-mode-notice parcelcue-pts-mode-live">
+                            <?php esc_html_e( 'Live mode is enabled. Tracking will be sent to your live PayPal account.', 'parcelcue-tracking-for-woocommerce' ); ?>
+                        </div>
+                    <?php endif; ?>
+                    <p class="parcelcue-pts-field">
+                        <label for="parcelcue_pts_manual_paypal_order_id"><strong><?php esc_html_e( 'PayPal Order ID', 'parcelcue-tracking-for-woocommerce' ); ?></strong></label>
+                        <input type="text" id="parcelcue_pts_manual_paypal_order_id" class="widefat" value="<?php echo esc_attr( $manual_order_id ? $manual_order_id : $manual_legacy_id ); ?>" autocomplete="off">
+                        <span class="description"><?php esc_html_e( 'Optional. Use only if PayPal sync cannot find the order automatically.', 'parcelcue-tracking-for-woocommerce' ); ?></span>
+                    </p>
+                    <p class="parcelcue-pts-field">
+                        <label for="parcelcue_pts_manual_paypal_capture_id"><strong><?php esc_html_e( 'PayPal Capture ID', 'parcelcue-tracking-for-woocommerce' ); ?></strong></label>
+                        <input type="text" id="parcelcue_pts_manual_paypal_capture_id" class="widefat" value="<?php echo esc_attr( $manual_capture_id ); ?>" autocomplete="off">
+                        <span class="description"><?php esc_html_e( 'Optional. Usually detected automatically after the PayPal order is found.', 'parcelcue-tracking-for-woocommerce' ); ?></span>
+                    </p>
+                    <p class="parcelcue-pts-detected-summary">
+                        <?php echo esc_html( $detected['summary'] ); ?>
+                    </p>
                 </div>
-            </div>
-
-            <p class="parcelcue-pts-advanced-toggle"><a href="#"><?php esc_html_e( 'Advanced details', 'parcelcue-tracking-for-woocommerce' ); ?></a></p>
-            <div class="parcelcue-pts-advanced" style="display:none;">
-                <p class="parcelcue-pts-field">
-                    <label for="parcelcue_pts_manual_paypal_order_id"><strong><?php esc_html_e( 'PayPal Order ID', 'parcelcue-tracking-for-woocommerce' ); ?></strong></label>
-                    <input type="text" id="parcelcue_pts_manual_paypal_order_id" class="widefat" value="<?php echo esc_attr( $manual_order_id ? $manual_order_id : $manual_legacy_id ); ?>" autocomplete="off">
-                    <span class="description"><?php esc_html_e( 'Optional. Use only if PayPal sync cannot find the order automatically.', 'parcelcue-tracking-for-woocommerce' ); ?></span>
-                </p>
-                <p class="parcelcue-pts-field">
-                    <label for="parcelcue_pts_manual_paypal_capture_id"><strong><?php esc_html_e( 'PayPal Capture ID', 'parcelcue-tracking-for-woocommerce' ); ?></strong></label>
-                    <input type="text" id="parcelcue_pts_manual_paypal_capture_id" class="widefat" value="<?php echo esc_attr( $manual_capture_id ); ?>" autocomplete="off">
-                    <span class="description"><?php esc_html_e( 'Optional. Usually detected automatically after the PayPal order is found.', 'parcelcue-tracking-for-woocommerce' ); ?></span>
-                </p>
-                <p class="parcelcue-pts-detected-summary">
-                    <?php echo esc_html( $detected['summary'] ); ?>
-                </p>
-
-            </div>
+            </details>
 
             <?php
             /**

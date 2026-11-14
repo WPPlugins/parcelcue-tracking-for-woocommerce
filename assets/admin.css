@@ -48,9 +48,6 @@
 .parcelcue-pts-status-skipped {
     color: #646970;
 }
-.parcelcue-pts-advanced-toggle {
-    margin-bottom: 0;
-}
 .parcelcue-pts-advanced {
     border-top: 1px dashed #dcdcde;
     margin-top: 8px;
@@ -103,13 +100,6 @@
     font-size: 14px;
     line-height: 1.6;
 }
-.parcelcue-pts-pro-preview ul {
-    margin: 12px 0 14px 20px;
-    list-style: disc;
-}
-.parcelcue-pts-pro-preview li {
-    margin-bottom: 6px;
-}
 .parcelcue-pts-pro-badge {
     display: inline-block;
     padding: 3px 8px;
@@ -139,3 +129,107 @@
     margin: 10px 0 10px 20px;
 }
 
+
+.parcelcue-pts-quickstart {
+    border-inline-start: 4px solid #2271b1;
+    box-sizing: border-box;
+    max-width: 942px;
+    padding: 18px 20px;
+}
+.parcelcue-pts-quickstart h2 {
+    margin-bottom: 8px;
+    font-size: 18px;
+    line-height: 1.35;
+}
+.parcelcue-pts-quickstart h2 + p {
+    margin-top: 0;
+}
+.parcelcue-pts-quickstart p:last-child {
+    margin-bottom: 0;
+}
+.parcelcue-pts-settings-wrap .parcelcue-pts-settings-mode {
+    max-width: 918px;
+    margin: 0 0 12px;
+}
+.parcelcue-pts-settings-form > .parcelcue-pts-section {
+    background: #fff;
+    border: 1px solid #dcdcde;
+    border-radius: 4px;
+    box-sizing: border-box;
+    max-width: 942px;
+    margin-bottom: 8px;
+}
+.parcelcue-pts-section > summary {
+    cursor: pointer;
+    padding: 12px 16px;
+    list-style-position: inside;
+}
+.parcelcue-pts-section > summary:hover {
+    background: #f6f7f7;
+}
+.parcelcue-pts-section > summary:focus-visible,
+.parcelcue-pts-advanced-details > summary:focus-visible {
+    outline: 2px solid #2271b1;
+    outline-offset: -2px;
+}
+.parcelcue-pts-section-title {
+    font-size: 14px;
+    font-weight: 600;
+}
+.parcelcue-pts-section-note {
+    display: block;
+    margin-block-start: 3px;
+    margin-inline-start: 16px;
+    color: #50575e;
+}
+.parcelcue-pts-section-body {
+    border-top: 1px solid #dcdcde;
+    padding: 0 16px 14px;
+}
+.parcelcue-pts-section-body .form-table {
+    margin-top: 0;
+}
+.parcelcue-pts-section-body .form-table input.regular-text {
+    max-width: 100%;
+}
+.parcelcue-pts-section-body .parcelcue-pts-sandbox-card {
+    border-top: 1px solid #dcdcde;
+    margin-top: 8px;
+}
+.parcelcue-pts-section-body .parcelcue-pts-logs {
+    margin: 0;
+    padding: 0;
+    border: 0;
+    overflow-x: auto;
+}
+.parcelcue-pts-settings-form > .submit {
+    margin-top: 12px;
+    padding-top: 0;
+}
+.parcelcue-pts-advanced-details > summary {
+    cursor: pointer;
+    color: #2271b1;
+    padding-block: 3px;
+}
+.parcelcue-pts-status-wrap-basic {
+    border: 0;
+    margin: 0;
+    padding: 0;
+}
+.parcelcue-pts-status-wrap-basic .parcelcue-pts-sync-status:not(:empty) {
+    margin-bottom: 8px;
+}
+.parcelcue-pts-box .parcelcue-pts-save-button {
+    white-space: normal;
+}
+
+.parcelcue-pts-box .parcelcue-pts-completion-note {
+    margin: 0 0 4px;
+    font-size: 12px;
+}
+.parcelcue-pts-box .parcelcue-pts-completion-note[hidden] {
+    display: none;
+}
+.parcelcue-pts-advanced > .parcelcue-pts-checkbox:first-child {
+    margin-top: 0;
+}

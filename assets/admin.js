@@ -18,9 +18,18 @@
     $(document).on('change', '#parcelcue_pts_carrier', toggleOtherCarrier);
     $(document).ready(toggleOtherCarrier);
 
-    $(document).on('click', '.parcelcue-pts-advanced-toggle a', function(e) {
-        e.preventDefault();
-        $(this).closest('.parcelcue-pts-box').find('.parcelcue-pts-advanced').slideToggle(120);
+    function updateCompletionNote() {
+        var $checkbox = $(this);
+        $checkbox.closest('.parcelcue-pts-box').find('.parcelcue-pts-completion-note')
+            .prop('hidden', !$checkbox.is(':checked'));
+    }
+
+    $(document).on('change', '#parcelcue_pts_mark_completed', updateCompletionNote);
+    $(document).ready(function() {
+        $('#parcelcue_pts_mark_completed').each(updateCompletionNote);
+    });
+    $(window).on('pageshow', function() {
+        $('#parcelcue_pts_mark_completed').each(updateCompletionNote);
     });
 
     function saveTracking($button) {
