@@ -4,7 +4,7 @@ Tags: woocommerce, paypal, tracking, shipment tracking, orders
 Requires at least: 6.2
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 1.1.9
+Stable tag: 1.1.10
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -101,6 +101,9 @@ PayPal User Agreement: https://www.paypal.com/us/legalhub/paypal/useragreement-f
 5. Save tracking for COD and other non-PayPal orders without sending tracking information to PayPal.
 
 == Changelog ==
+
+= 1.1.10 =
+* Explain the free trial in the optional Pro tab and link to trial signup in StoreOpsWP My Account.
 
 = 1.1.9 =
 * Move the order completion checkbox and manual PayPal fields into a single collapsed More options section.

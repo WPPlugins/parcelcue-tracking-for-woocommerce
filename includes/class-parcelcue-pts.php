@@ -439,8 +439,12 @@ final class ParcelCue_PTS {
             </p>
 
             <p>
-                <a href="<?php echo esc_url( 'https://storeopswp.com/' ); ?>" target="_blank" rel="noopener noreferrer" class="button button-secondary">
-                    <?php esc_html_e( 'Learn about Pro', 'parcelcue-tracking-for-woocommerce' ); ?>
+                <?php esc_html_e( 'Try Pro free on one store with 5 shipment credits. Your 30 days start when you activate Pro. No card required. Create a free StoreOpsWP account or sign in, then select Claim Free Trial.', 'parcelcue-tracking-for-woocommerce' ); ?>
+            </p>
+
+            <p>
+                <a href="<?php echo esc_url( 'https://storeopswp.com/my-account/parcelcue-pro/' ); ?>" target="_blank" rel="noopener noreferrer" class="button button-secondary">
+                    <?php esc_html_e( 'Start Free Trial', 'parcelcue-tracking-for-woocommerce' ); ?>
                 </a>
             </p>
         </div>
