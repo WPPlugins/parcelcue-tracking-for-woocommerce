@@ -1,8 +1,8 @@
 <?php
 /**
  * Plugin Name: ParcelCue Tracking for WooCommerce
- * Description: Add shipment tracking to WooCommerce orders, optionally mark orders as Completed, and sync tracking details to PayPal when possible.
- * Version: 1.1.10
+ * Description: Add shipment tracking to WooCommerce orders, automatically complete eligible orders, and sync tracking details to PayPal when possible.
+ * Version: 1.1.12
  * Author: StoreOpsWP
  * Author URI: https://storeopswp.com/
  * Text Domain: parcelcue-tracking-for-woocommerce
@@ -21,7 +21,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 if ( ! defined( 'PARCELCUE_PTS_VERSION' ) ) {
-    define( 'PARCELCUE_PTS_VERSION', '1.1.10' );
+    define( 'PARCELCUE_PTS_VERSION', '1.1.12' );
 }
 
 define( 'PARCELCUE_PTS_FILE', __FILE__ );

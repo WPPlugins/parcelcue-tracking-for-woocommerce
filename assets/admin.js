@@ -9,7 +9,7 @@
     $(document).ready(toggleSandboxFields);
 
     function toggleOtherCarrier() {
-        var carrier = $('#parcelcue_pts_carrier').val() || $('#parcelcue_pts_default_carrier').val();
+        var carrier = $('#parcelcue_pts_carrier').val();
         if ($('#parcelcue_pts_carrier').length) {
             $('.parcelcue-pts-other-carrier-field').toggle(carrier === 'OTHER');
         }
@@ -17,20 +17,6 @@
 
     $(document).on('change', '#parcelcue_pts_carrier', toggleOtherCarrier);
     $(document).ready(toggleOtherCarrier);
-
-    function updateCompletionNote() {
-        var $checkbox = $(this);
-        $checkbox.closest('.parcelcue-pts-box').find('.parcelcue-pts-completion-note')
-            .prop('hidden', !$checkbox.is(':checked'));
-    }
-
-    $(document).on('change', '#parcelcue_pts_mark_completed', updateCompletionNote);
-    $(document).ready(function() {
-        $('#parcelcue_pts_mark_completed').each(updateCompletionNote);
-    });
-    $(window).on('pageshow', function() {
-        $('#parcelcue_pts_mark_completed').each(updateCompletionNote);
-    });
 
     function saveTracking($button) {
         var $box = $button.closest('.parcelcue-pts-box');
@@ -40,31 +26,41 @@
         $button.text(ParcelCuePTS.savingText);
         $box.find('.parcelcue-pts-sync-status').removeClass('parcelcue-pts-result-error parcelcue-pts-result-success').text(ParcelCuePTS.savingText);
 
+        var data = {
+            action: 'parcelcue_pts_save_tracking',
+            nonce: ParcelCuePTS.nonce,
+            order_id: $box.data('order-id'),
+            tracking_number: $('#parcelcue_pts_tracking_number').val(),
+            carrier: $('#parcelcue_pts_carrier').val(),
+            carrier_other: $('#parcelcue_pts_carrier_other').val(),
+            shipped_date: $('#parcelcue_pts_shipped_date').val(),
+            mark_completed: '1'
+        };
+        // Omit absent recovery fields so existing manual IDs remain intact.
+        if ($('#parcelcue_pts_manual_paypal_order_id').length) {
+            data.manual_paypal_order_id = $('#parcelcue_pts_manual_paypal_order_id').val();
+            data.manual_paypal_id = data.manual_paypal_order_id;
+        }
+        if ($('#parcelcue_pts_manual_paypal_capture_id').length) {
+            data.manual_paypal_capture_id = $('#parcelcue_pts_manual_paypal_capture_id').val();
+        }
         $.ajax({
             url: ParcelCuePTS.ajaxUrl,
             type: 'POST',
             dataType: 'json',
-            data: {
-                action: 'parcelcue_pts_save_tracking',
-                nonce: ParcelCuePTS.nonce,
-                order_id: $box.data('order-id'),
-                tracking_number: $('#parcelcue_pts_tracking_number').val(),
-                carrier: $('#parcelcue_pts_carrier').val(),
-                carrier_other: $('#parcelcue_pts_carrier_other').val(),
-                shipped_date: $('#parcelcue_pts_shipped_date').val(),
-                mark_completed: $('#parcelcue_pts_mark_completed').is(':checked') ? '1' : '0',
-                manual_paypal_order_id: $('#parcelcue_pts_manual_paypal_order_id').val(),
-                manual_paypal_capture_id: $('#parcelcue_pts_manual_paypal_capture_id').val(),
-                manual_paypal_id: $('#parcelcue_pts_manual_paypal_order_id').val()
-            }
+            data: data
         }).done(function(response) {
             if (response && response.success) {
                 $box.find('.parcelcue-pts-sync-status').html(response.data.status).addClass('parcelcue-pts-result-success');
+                $box.find('.parcelcue-pts-paypal-recovery').prop('open', false).prop('hidden', true);
                 if (response.data && response.data.reload) {
                     window.location.reload();
                     return;
                 }
             } else {
+                if (response && response.data && response.data.paypal_recovery) {
+                    $box.find('.parcelcue-pts-paypal-recovery').prop('hidden', false).prop('open', true);
+                }
                 var message = response && response.data && response.data.message ? response.data.message : ParcelCuePTS.errorText;
                 $box.find('.parcelcue-pts-sync-status').text(message).addClass('parcelcue-pts-result-error');
             }
@@ -72,6 +68,9 @@
             var message = ParcelCuePTS.errorText;
             var statusHtml = '';
             if (xhr.responseJSON && xhr.responseJSON.data) {
+                if (xhr.responseJSON.data.paypal_recovery) {
+                    $box.find('.parcelcue-pts-paypal-recovery').prop('hidden', false).prop('open', true);
+                }
                 if (xhr.responseJSON.data.message) {
                     message = xhr.responseJSON.data.message;
                 }

@@ -4,7 +4,7 @@ Tags: woocommerce, paypal, tracking, shipment tracking, orders
 Requires at least: 6.2
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 1.1.10
+Stable tag: 1.1.12
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -14,14 +14,14 @@ Add shipment tracking to WooCommerce orders, mark orders as Completed, include t
 
 ParcelCue Tracking for WooCommerce is a lightweight shipment tracking workflow for small WooCommerce stores.
 
-It helps store owners add tracking number, carrier, and shipped date to WooCommerce orders, optionally mark orders as Completed, include tracking details in the WooCommerce completed-order email, and sync shipment tracking to PayPal when the order was paid through PayPal.
+It helps store owners add tracking number, carrier, and shipped date to WooCommerce orders, automatically complete paid Processing orders, include tracking details in the WooCommerce completed-order email, and sync shipment tracking to PayPal when the order was paid through PayPal.
 
 Core features:
 
 * Simple shipment tracking box on the WooCommerce order page
 * Tracking number, carrier, optional custom carrier name, and shipped date
-* Option to mark the order as Completed after saving tracking
-* Optional tracking details in WooCommerce completed-order emails
+* Automatically mark paid Processing orders as Completed after saving tracking
+* Tracking details in WooCommerce completed-order emails
 * Automatic PayPal tracking sync for PayPal-paid orders
 * PayPal tracking correction when tracking number or carrier changes
 * One clear save button: PayPal orders sync automatically, non-PayPal orders save locally
@@ -29,7 +29,7 @@ Core features:
 * Live PayPal REST API setup with optional Sandbox/Test mode
 * PayPal connection test
 * Human-readable sync status on each order
-* Recent logs for failed syncs and optional debug logging
+* Always-on recent plugin activity logs (latest 50 entries)
 
 ParcelCue does not replace WooCommerce, PayPal, or your shipping carrier. It provides a simple tracking workflow inside WooCommerce.
 
@@ -50,7 +50,7 @@ No. You can use ParcelCue to add tracking information to non-PayPal orders too. 
 
 = Does this plugin send the WooCommerce completed order email? =
 
-If you choose to mark the order as Completed, WooCommerce sends its normal completed-order email. ParcelCue can optionally add carrier, tracking number, and shipped date to that email.
+Saving tracking automatically completes paid Processing orders. WooCommerce handles its normal completed-order email according to its own email settings. ParcelCue includes carrier, tracking number, and shipped date. Other order statuses are not automatically changed. ParcelCue uses one tracking record per order; saving tracking on an eligible order completes the entire order.
 
 = Does this plugin track carrier delivery status? =
 
@@ -96,11 +96,21 @@ PayPal User Agreement: https://www.paypal.com/us/legalhub/paypal/useragreement-f
 
 1. Add or correct tracking on a PayPal-paid WooCommerce order and sync the latest tracking number and carrier to PayPal.
 2. Configure PayPal Live credentials, test the connection, and access separate Sandbox/Test controls.
-3. Set the default carrier and control order completion, completed-order emails, PayPal synchronization, and troubleshooting logs.
+3. Configure PayPal synchronization and view the latest 50 plugin activity logs.
 4. Include carrier, tracking number, and shipped date in the WooCommerce completed-order email.
 5. Save tracking for COD and other non-PayPal orders without sending tracking information to PayPal.
 
 == Changelog ==
+
+= 1.1.12 =
+* Move the Save Changes button inside the PayPal sync section. Settings saving and tracking behavior are unchanged.
+
+= 1.1.11 =
+* Simplify tracking settings: Other carrier is the default for new tracking, eligible paid Processing orders complete automatically, and completed-order emails include tracking. Previously saved preferences for these behaviors are no longer configurable; existing tracking data is preserved.
+* Remove More options from the normal order interface; manual PayPal ID recovery appears when needed. Existing manual IDs remain available.
+* Record the latest 50 plugin activity entries automatically, with a Clear Logs action. Historical log context and arbitrary API messages are removed from recent logs; historical order sync details are unchanged.
+* Clarify successful tracking saves for non-PayPal orders.
+* Preserve the existing Free/Pro hooks and tracking metadata contract.
 
 = 1.1.10 =
 * Explain the free trial in the optional Pro tab and link to trial signup in StoreOpsWP My Account.

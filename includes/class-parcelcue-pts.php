@@ -21,6 +21,10 @@ final class ParcelCue_PTS {
         add_filter( 'wc_order_statuses', array( $this, 'add_delivered_order_status' ), 20 );
 
         add_action( 'admin_init', array( $this, 'register_settings' ) );
+        add_action( 'update_option_' . $this->option_name, array( $this, 'log_settings_updated' ), 10, 2 );
+        add_action( 'add_option_' . $this->option_name, array( $this, 'log_settings_added' ), 10, 2 );
+        add_action( 'admin_post_parcelcue_pts_clear_logs', array( $this, 'clear_recent_logs' ) );
+        add_action( 'admin_init', array( $this, 'normalize_recent_logs' ) );
         add_action( 'admin_menu', array( $this, 'add_settings_page' ) );
         add_action( 'admin_enqueue_scripts', array( $this, 'enqueue_admin_assets' ) );
 
@@ -106,7 +110,7 @@ final class ParcelCue_PTS {
             'mark_completed_default'  => 'yes',
             'include_tracking_email'  => 'yes',
             'auto_sync'               => 'yes',
-            'debug_logs'              => 'no',
+            'debug_logs'              => 'yes',
         );
     }
 
@@ -127,6 +131,11 @@ final class ParcelCue_PTS {
         if ( ( empty( $settings['sandbox_client_secret'] ) && empty( $settings['live_client_secret'] ) ) && ! empty( $saved['client_secret'] ) ) {
             $mode = ( isset( $settings['mode'] ) && 'live' === $settings['mode'] ) ? 'live' : 'sandbox';
             $settings[ $mode . '_client_secret' ] = sanitize_text_field( $saved['client_secret'] );
+        }
+
+        // Keep legacy keys for add-on compatibility, but enforce the fixed workflow.
+        foreach ( array( 'default_carrier', 'mark_completed_default', 'include_tracking_email', 'debug_logs' ) as $key ) {
+            $settings[ $key ] = $this->default_settings()[ $key ];
         }
 
         return $settings;
@@ -152,14 +161,7 @@ final class ParcelCue_PTS {
             }
         }
 
-        $carriers = $this->get_carriers();
-        $carrier  = isset( $input['default_carrier'] ) ? sanitize_text_field( wp_unslash( $input['default_carrier'] ) ) : 'OTHER';
-        $settings['default_carrier'] = array_key_exists( $carrier, $carriers ) ? $carrier : 'OTHER';
-
-        $settings['mark_completed_default'] = isset( $input['mark_completed_default'] ) ? 'yes' : 'no';
-        $settings['include_tracking_email'] = isset( $input['include_tracking_email'] ) ? 'yes' : 'no';
-        $settings['auto_sync']              = isset( $input['auto_sync'] ) ? 'yes' : 'no';
-        $settings['debug_logs']             = isset( $input['debug_logs'] ) ? 'yes' : 'no';
+        $settings['auto_sync'] = isset( $input['auto_sync'] ) ? 'yes' : 'no';
 
         return $settings;
     }
@@ -222,7 +224,6 @@ final class ParcelCue_PTS {
         }
 
         $settings = $this->get_settings();
-        $carriers = $this->get_carriers();
         $active_mode          = ( 'sandbox' === $settings['mode'] ) ? 'sandbox' : 'live';
         $sandbox_secret_saved = ! empty( $settings['sandbox_client_secret'] );
         $live_secret_saved    = ! empty( $settings['live_client_secret'] );
@@ -355,63 +356,19 @@ final class ParcelCue_PTS {
                                     </table>
                                 </div>
                             </div>
+                            <?php submit_button(); ?>
                         </div>
                     </details>
-
-                    <details class="parcelcue-pts-section">
-                        <summary>
-                            <span class="parcelcue-pts-section-title"><?php esc_html_e( 'Tracking defaults', 'parcelcue-tracking-for-woocommerce' ); ?></span>
-                            <span class="parcelcue-pts-section-note"><?php esc_html_e( 'Default carrier, order completion, and customer emails.', 'parcelcue-tracking-for-woocommerce' ); ?></span>
-                        </summary>
-                        <div class="parcelcue-pts-section-body">
-                            <table class="form-table" role="presentation">
-                                <tr>
-                                    <th scope="row"><label for="parcelcue_pts_default_carrier"><?php esc_html_e( 'Default carrier', 'parcelcue-tracking-for-woocommerce' ); ?></label></th>
-                                    <td>
-                                        <select id="parcelcue_pts_default_carrier" name="<?php echo esc_attr( $this->option_name ); ?>[default_carrier]">
-                                            <?php foreach ( $carriers as $code => $label ) : ?>
-                                                <option value="<?php echo esc_attr( $code ); ?>" <?php selected( $settings['default_carrier'], $code ); ?>><?php echo esc_html( $label ); ?></option>
-                                            <?php endforeach; ?>
-                                        </select>
-                                    </td>
-                                </tr>
-                                <tr>
-                                    <th scope="row"><?php esc_html_e( 'After saving tracking', 'parcelcue-tracking-for-woocommerce' ); ?></th>
-                                    <td>
-                                        <label><input type="checkbox" name="<?php echo esc_attr( $this->option_name ); ?>[mark_completed_default]" value="yes" <?php checked( $settings['mark_completed_default'], 'yes' ); ?>> <?php esc_html_e( 'Mark order as Completed by default', 'parcelcue-tracking-for-woocommerce' ); ?></label>
-                                    </td>
-                                </tr>
-                                <tr>
-                                    <th scope="row"><?php esc_html_e( 'Completed order email', 'parcelcue-tracking-for-woocommerce' ); ?></th>
-                                    <td>
-                                        <label><input type="checkbox" name="<?php echo esc_attr( $this->option_name ); ?>[include_tracking_email]" value="yes" <?php checked( $settings['include_tracking_email'], 'yes' ); ?>> <?php esc_html_e( 'Include tracking info in WooCommerce completed order emails', 'parcelcue-tracking-for-woocommerce' ); ?></label>
-                                        <p class="description"><?php esc_html_e( 'When ParcelCue tracking is saved, the customer completed-order email will include the carrier, tracking number, and shipped date.', 'parcelcue-tracking-for-woocommerce' ); ?></p>
-                                    </td>
-                                </tr>
-                            </table>
-                        </div>
-                    </details>
-
-                    <details class="parcelcue-pts-section">
-                        <summary>
-                            <span class="parcelcue-pts-section-title"><?php esc_html_e( 'Troubleshooting', 'parcelcue-tracking-for-woocommerce' ); ?></span>
-                            <span class="parcelcue-pts-section-note"><?php esc_html_e( 'Debug logging and recent sync activity.', 'parcelcue-tracking-for-woocommerce' ); ?></span>
-                        </summary>
-                        <div class="parcelcue-pts-section-body">
-                            <table class="form-table" role="presentation">
-                                <tr>
-                                    <th scope="row"><?php esc_html_e( 'Debugging', 'parcelcue-tracking-for-woocommerce' ); ?></th>
-                                    <td>
-                                        <label><input type="checkbox" name="<?php echo esc_attr( $this->option_name ); ?>[debug_logs]" value="yes" <?php checked( $settings['debug_logs'], 'yes' ); ?>> <?php esc_html_e( 'Save detailed logs for troubleshooting', 'parcelcue-tracking-for-woocommerce' ); ?></label>
-                                    </td>
-                                </tr>
-                            </table>
-                            <?php $this->render_recent_logs(); ?>
-                        </div>
-                    </details>
-
-                    <?php submit_button(); ?>
                 </form>
+                <details class="parcelcue-pts-section">
+                    <summary>
+                        <span class="parcelcue-pts-section-title"><?php esc_html_e( 'Troubleshooting', 'parcelcue-tracking-for-woocommerce' ); ?></span>
+                        <span class="parcelcue-pts-section-note"><?php esc_html_e( 'Recent plugin activity and diagnostic logs.', 'parcelcue-tracking-for-woocommerce' ); ?></span>
+                    </summary>
+                    <div class="parcelcue-pts-section-body">
+                        <?php $this->render_recent_logs(); ?>
+                    </div>
+                </details>
             <?php elseif ( 'pro' === $active_tab ) : ?>
                 <?php $this->render_pro_preview_card(); ?>
             <?php else : ?>
@@ -575,20 +532,19 @@ final class ParcelCue_PTS {
             do_action( 'parcelcue_tracking_after_order_tracking_fields', $order );
             ?>
 
-            <?php // Match the existing save handler's status guard for this display-only hint. ?>
-            <?php if ( ! $order->has_status( array( 'completed', 'delivered', 'cancelled', 'refunded', 'failed' ) ) ) : ?>
-                <p class="description parcelcue-pts-completion-note"<?php echo 'yes' === $settings['mark_completed_default'] ? '' : ' hidden'; ?>>
+            <?php if ( $this->can_complete_order( $order ) ) : ?>
+                <p class="description parcelcue-pts-completion-note">
                     <?php esc_html_e( 'Saving marks this order as Completed and can send the customer email.', 'parcelcue-tracking-for-woocommerce' ); ?>
                 </p>
             <?php endif; ?>
 
             <?php
-            $button_text = ! empty( $detected['is_paypal'] )
+            $button_text = 'yes' === $settings['auto_sync'] && ! empty( $detected['is_paypal'] )
                 ? __( 'Save Tracking & Sync to PayPal', 'parcelcue-tracking-for-woocommerce' )
                 : __( 'Save Tracking', 'parcelcue-tracking-for-woocommerce' );
             ?>
             <button type="button" class="button button-primary parcelcue-pts-save-button" data-default-text="<?php echo esc_attr( $button_text ); ?>"><?php echo esc_html( $button_text ); ?></button>
-            <?php if ( ! empty( $detected['is_paypal'] ) ) : ?>
+            <?php if ( 'yes' === $settings['auto_sync'] && ! empty( $detected['is_paypal'] ) ) : ?>
                 <p class="description parcelcue-pts-paypal-sync-note"><?php esc_html_e( 'ParcelCue will update PayPal when the tracking number or carrier changes.', 'parcelcue-tracking-for-woocommerce' ); ?></p>
             <?php endif; ?>
 
@@ -603,36 +559,27 @@ final class ParcelCue_PTS {
                 ?></div>
             </div>
 
-            <details class="parcelcue-pts-advanced-details">
-                <summary><?php esc_html_e( 'More options', 'parcelcue-tracking-for-woocommerce' ); ?></summary>
-                <div class="parcelcue-pts-advanced">
-                    <p class="parcelcue-pts-checkbox">
-                        <label>
-                            <input type="checkbox" id="parcelcue_pts_mark_completed" value="1" <?php checked( $settings['mark_completed_default'], 'yes' ); ?>>
-                            <?php esc_html_e( 'Mark this order as Completed and send the WooCommerce completed order email', 'parcelcue-tracking-for-woocommerce' ); ?>
-                        </label>
-                    </p>
-
-                    <?php if ( ! empty( $detected['is_paypal'] ) && 'live' === $settings['mode'] ) : ?>
-                        <div class="parcelcue-pts-mode-notice parcelcue-pts-mode-live">
-                            <?php esc_html_e( 'Live mode is enabled. Tracking will be sent to your live PayPal account.', 'parcelcue-tracking-for-woocommerce' ); ?>
-                        </div>
-                    <?php endif; ?>
-                    <p class="parcelcue-pts-field">
-                        <label for="parcelcue_pts_manual_paypal_order_id"><strong><?php esc_html_e( 'PayPal Order ID', 'parcelcue-tracking-for-woocommerce' ); ?></strong></label>
-                        <input type="text" id="parcelcue_pts_manual_paypal_order_id" class="widefat" value="<?php echo esc_attr( $manual_order_id ? $manual_order_id : $manual_legacy_id ); ?>" autocomplete="off">
-                        <span class="description"><?php esc_html_e( 'Optional. Use only if PayPal sync cannot find the order automatically.', 'parcelcue-tracking-for-woocommerce' ); ?></span>
-                    </p>
-                    <p class="parcelcue-pts-field">
-                        <label for="parcelcue_pts_manual_paypal_capture_id"><strong><?php esc_html_e( 'PayPal Capture ID', 'parcelcue-tracking-for-woocommerce' ); ?></strong></label>
-                        <input type="text" id="parcelcue_pts_manual_paypal_capture_id" class="widefat" value="<?php echo esc_attr( $manual_capture_id ); ?>" autocomplete="off">
-                        <span class="description"><?php esc_html_e( 'Optional. Usually detected automatically after the PayPal order is found.', 'parcelcue-tracking-for-woocommerce' ); ?></span>
-                    </p>
-                    <p class="parcelcue-pts-detected-summary">
-                        <?php echo esc_html( $detected['summary'] ); ?>
-                    </p>
-                </div>
-            </details>
+            <?php if ( ! empty( $detected['is_paypal'] ) && 'yes' === $settings['auto_sync'] ) : ?>
+                <?php $needs_recovery = empty( $detected['paypal_id'] ) || 'failed' === $order->get_meta( '_parcelcue_pts_last_sync_status', true ); ?>
+                <details class="parcelcue-pts-paypal-recovery"<?php echo $needs_recovery ? ' open' : ' hidden'; ?>>
+                    <summary><?php esc_html_e( 'PayPal sync recovery', 'parcelcue-tracking-for-woocommerce' ); ?></summary>
+                    <div class="parcelcue-pts-advanced">
+                        <p class="parcelcue-pts-field">
+                            <label for="parcelcue_pts_manual_paypal_order_id"><strong><?php esc_html_e( 'PayPal Order ID', 'parcelcue-tracking-for-woocommerce' ); ?></strong></label>
+                            <input type="text" id="parcelcue_pts_manual_paypal_order_id" class="widefat" value="<?php echo esc_attr( $manual_order_id ? $manual_order_id : $manual_legacy_id ); ?>" autocomplete="off">
+                            <span class="description"><?php esc_html_e( 'Optional. Use only if PayPal sync cannot find the order automatically.', 'parcelcue-tracking-for-woocommerce' ); ?></span>
+                        </p>
+                        <p class="parcelcue-pts-field">
+                            <label for="parcelcue_pts_manual_paypal_capture_id"><strong><?php esc_html_e( 'PayPal Capture ID', 'parcelcue-tracking-for-woocommerce' ); ?></strong></label>
+                            <input type="text" id="parcelcue_pts_manual_paypal_capture_id" class="widefat" value="<?php echo esc_attr( $manual_capture_id ); ?>" autocomplete="off">
+                            <span class="description"><?php esc_html_e( 'Optional. Usually detected automatically after the PayPal order is found.', 'parcelcue-tracking-for-woocommerce' ); ?></span>
+                        </p>
+                        <p class="parcelcue-pts-detected-summary">
+                            <?php echo esc_html( $detected['summary'] ); ?>
+                        </p>
+                    </div>
+                </details>
+            <?php endif; ?>
 
             <?php
             /**
@@ -665,7 +612,13 @@ final class ParcelCue_PTS {
 
         $tracking_number = trim( (string) $order->get_meta( '_parcelcue_pts_tracking_number', true ) );
         if ( '' === $tracking_number ) {
+            if ( is_object( $email ) && isset( $email->id ) && 'customer_completed_order' === $email->id ) {
+                $this->add_log_entry( $order->get_id(), 'skipped', __( 'Completed-order email tracking omitted: no saved tracking.', 'parcelcue-tracking-for-woocommerce' ) );
+            }
             return;
+        }
+        if ( is_object( $email ) && isset( $email->id ) && 'customer_completed_order' === $email->id ) {
+            $this->add_log_entry( $order->get_id(), 'info', __( 'Tracking details rendered in completed-order email.', 'parcelcue-tracking-for-woocommerce' ) );
         }
 
         $carrier      = $this->get_tracking_carrier_label( $order );
@@ -769,6 +722,10 @@ final class ParcelCue_PTS {
         }
     }
 
+    private function can_complete_order( $order ) {
+        return $order->has_status( 'processing' ) && $order->is_paid();
+    }
+
     public function ajax_save_tracking() {
         check_ajax_referer( 'parcelcue_pts_nonce', 'nonce' );
 
@@ -795,31 +752,39 @@ final class ParcelCue_PTS {
         $carrier         = isset( $_POST['carrier'] ) ? sanitize_text_field( wp_unslash( $_POST['carrier'] ) ) : 'OTHER';
         $carrier_other   = isset( $_POST['carrier_other'] ) ? sanitize_text_field( wp_unslash( $_POST['carrier_other'] ) ) : '';
         $shipped_date    = isset( $_POST['shipped_date'] ) ? sanitize_text_field( wp_unslash( $_POST['shipped_date'] ) ) : gmdate( 'Y-m-d' );
-        $mark_completed  = isset( $_POST['mark_completed'] ) && '1' === $_POST['mark_completed'];
-        $manual_order_id   = isset( $_POST['manual_paypal_order_id'] ) ? sanitize_text_field( wp_unslash( $_POST['manual_paypal_order_id'] ) ) : '';
-        $manual_capture_id = isset( $_POST['manual_paypal_capture_id'] ) ? sanitize_text_field( wp_unslash( $_POST['manual_paypal_capture_id'] ) ) : '';
-        $manual_legacy_id  = isset( $_POST['manual_paypal_id'] ) ? sanitize_text_field( wp_unslash( $_POST['manual_paypal_id'] ) ) : ''; // Backward compatibility.
+        $manual_order_id   = isset( $_POST['manual_paypal_order_id'] ) ? sanitize_text_field( wp_unslash( $_POST['manual_paypal_order_id'] ) ) : (string) $order->get_meta( '_parcelcue_pts_manual_paypal_order_id', true );
+        $manual_capture_id = isset( $_POST['manual_paypal_capture_id'] ) ? sanitize_text_field( wp_unslash( $_POST['manual_paypal_capture_id'] ) ) : (string) $order->get_meta( '_parcelcue_pts_manual_paypal_capture_id', true );
+        $manual_legacy_id  = isset( $_POST['manual_paypal_id'] ) ? sanitize_text_field( wp_unslash( $_POST['manual_paypal_id'] ) ) : (string) $order->get_meta( '_parcelcue_pts_manual_paypal_id', true ); // Backward compatibility.
 
         if ( '' === $tracking_number ) {
+            $this->add_log_entry( $order_id, 'failed', __( 'Tracking save rejected: tracking number missing.', 'parcelcue-tracking-for-woocommerce' ) );
             wp_send_json_error( array( 'message' => __( 'Please enter a tracking number.', 'parcelcue-tracking-for-woocommerce' ) ), 400 );
         }
 
         $carriers = $this->get_carriers();
         if ( ! array_key_exists( $carrier, $carriers ) ) {
             $carrier = 'OTHER';
+            $this->add_log_entry( $order_id, 'info', __( 'Unknown carrier code; Other carrier used.', 'parcelcue-tracking-for-woocommerce' ) );
         }
 
         if ( 'OTHER' === $carrier && '' === $carrier_other ) {
+            $this->add_log_entry( $order_id, 'failed', __( 'Tracking save rejected: carrier name missing.', 'parcelcue-tracking-for-woocommerce' ) );
             wp_send_json_error( array( 'message' => __( 'Please enter the carrier name when using Other carrier.', 'parcelcue-tracking-for-woocommerce' ) ), 400 );
         }
 
         if ( ! preg_match( '/^\d{4}-\d{2}-\d{2}$/', $shipped_date ) ) {
             $shipped_date = gmdate( 'Y-m-d' );
+            $this->add_log_entry( $order_id, 'info', __( 'Invalid shipped date format; current date used.', 'parcelcue-tracking-for-woocommerce' ) );
         }
 
         $settings = $this->get_settings();
         $sync_message = '';
         $sync_success = false;
+        $sync_status  = '';
+        $previous_tracking = (string) $order->get_meta( '_parcelcue_pts_tracking_number', true );
+        $previous_carrier  = (string) $order->get_meta( '_parcelcue_pts_carrier', true );
+        $previous_other    = (string) $order->get_meta( '_parcelcue_pts_carrier_other', true );
+        $previous_date     = (string) $order->get_meta( '_parcelcue_pts_shipped_date', true );
 
         $tracking_data = array(
             'tracking_number' => $tracking_number,
@@ -831,6 +796,7 @@ final class ParcelCue_PTS {
         if ( 'yes' === $settings['auto_sync'] ) {
             $result       = $this->sync_order_to_paypal( $order, $tracking_data, $manual_order_id, $manual_capture_id, $manual_legacy_id );
             $sync_success = ! empty( $result['success'] );
+            $sync_status  = isset( $result['status'] ) ? $result['status'] : '';
             $sync_message = isset( $result['message'] ) ? $result['message'] : '';
 
             if ( ! $sync_success ) {
@@ -838,6 +804,7 @@ final class ParcelCue_PTS {
                     array(
                         'message' => $sync_message ? $sync_message : __( 'PayPal sync failed. Tracking was not saved.', 'parcelcue-tracking-for-woocommerce' ),
                         'status'  => $this->format_sync_status( wc_get_order( $order_id ) ),
+                        'paypal_recovery' => true,
                     ),
                     400
                 );
@@ -853,13 +820,39 @@ final class ParcelCue_PTS {
         $order->update_meta_data( '_parcelcue_pts_manual_paypal_capture_id', $manual_capture_id );
 
         if ( 'yes' !== $settings['auto_sync'] ) {
-            $order->update_meta_data( '_parcelcue_pts_last_sync_status', 'skipped' );
+            $detected = $this->detect_paypal_payment( $order, $manual_order_id, $manual_capture_id, $manual_legacy_id );
+            $sync_status = empty( $detected['is_paypal'] ) ? 'not_needed' : 'skipped';
+            $order->update_meta_data( '_parcelcue_pts_last_sync_status', $sync_status );
             $order->update_meta_data( '_parcelcue_pts_last_sync_time', current_time( 'mysql' ) );
-            $order->update_meta_data( '_parcelcue_pts_last_sync_message', __( 'PayPal auto-sync is disabled in settings.', 'parcelcue-tracking-for-woocommerce' ) );
-            $sync_message = __( 'Tracking saved. PayPal auto-sync is disabled in settings.', 'parcelcue-tracking-for-woocommerce' );
+            if ( 'not_needed' === $sync_status ) {
+                $sync_message = __( 'PayPal sync not required.', 'parcelcue-tracking-for-woocommerce' );
+                $order->update_meta_data( '_parcelcue_pts_last_sync_message', __( 'Tracking saved. PayPal sync not required.', 'parcelcue-tracking-for-woocommerce' ) );
+            } else {
+                $sync_message = __( 'PayPal auto-sync is disabled in settings.', 'parcelcue-tracking-for-woocommerce' );
+                $order->update_meta_data( '_parcelcue_pts_last_sync_message', __( 'Tracking saved. PayPal auto-sync is disabled.', 'parcelcue-tracking-for-woocommerce' ) );
+            }
+        } elseif ( 'not_needed' === $sync_status ) {
+            $order->update_meta_data( '_parcelcue_pts_last_sync_message', __( 'Tracking saved. PayPal sync not required.', 'parcelcue-tracking-for-woocommerce' ) );
         }
 
         $order->save();
+
+        if ( '' === $previous_tracking ) {
+            $activity = __( 'Tracking information added.', 'parcelcue-tracking-for-woocommerce' );
+        } elseif ( $previous_tracking !== $tracking_number || $previous_carrier !== $carrier || $previous_other !== $carrier_other || $previous_date !== $shipped_date ) {
+            $activity = __( 'Tracking information updated.', 'parcelcue-tracking-for-woocommerce' );
+        } else {
+            $activity = __( 'Tracking information saved; details unchanged.', 'parcelcue-tracking-for-woocommerce' );
+        }
+        $this->add_log_entry( $order_id, 'success', $activity );
+        if ( $previous_carrier !== $carrier || $previous_other !== $carrier_other ) {
+            $this->add_log_entry( $order_id, 'info', __( 'Tracking carrier selected or changed.', 'parcelcue-tracking-for-woocommerce' ) );
+        }
+        if ( 'yes' !== $settings['auto_sync'] ) {
+            $this->add_log_entry( $order_id, 'skipped', 'not_needed' === $sync_status
+                ? __( 'PayPal sync not required.', 'parcelcue-tracking-for-woocommerce' )
+                : __( 'PayPal sync skipped: auto-sync disabled.', 'parcelcue-tracking-for-woocommerce' ) );
+        }
 
         /**
          * Fires after ParcelCue tracking data has been saved successfully.
@@ -876,10 +869,17 @@ final class ParcelCue_PTS {
 
         $completed_message = '';
         $reload_page       = false;
-        if ( $mark_completed && ! $order->has_status( array( 'completed', 'delivered', 'cancelled', 'refunded', 'failed' ) ) ) {
-            $order->update_status( 'completed', __( 'ParcelCue: Tracking saved and order marked as Completed.', 'parcelcue-tracking-for-woocommerce' ), true );
-            $completed_message = __( ' Order marked as Completed.', 'parcelcue-tracking-for-woocommerce' );
-            $reload_page       = true;
+        if ( $this->can_complete_order( $order ) ) {
+            if ( $order->update_status( 'completed', __( 'ParcelCue: Tracking saved and order marked as Completed.', 'parcelcue-tracking-for-woocommerce' ), true ) ) {
+                $this->add_log_entry( $order_id, 'success', __( 'Order marked as Completed; WooCommerce completion notification workflow triggered.', 'parcelcue-tracking-for-woocommerce' ) );
+                $completed_message = __( ' Order marked as Completed.', 'parcelcue-tracking-for-woocommerce' );
+                $reload_page       = true;
+            } else {
+                $this->add_log_entry( $order_id, 'failed', __( 'Automatic order completion failed.', 'parcelcue-tracking-for-woocommerce' ) );
+                $completed_message = __( ' Automatic order completion failed.', 'parcelcue-tracking-for-woocommerce' );
+            }
+        } else {
+            $this->add_log_entry( $order_id, 'skipped', __( 'Automatic completion skipped: only paid Processing orders are eligible.', 'parcelcue-tracking-for-woocommerce' ) );
         }
 
         $fresh_order = wc_get_order( $order_id );
@@ -915,9 +915,11 @@ final class ParcelCue_PTS {
 
         $result = $this->get_paypal_access_token( true, $mode, $client_id, $client_secret );
         if ( is_wp_error( $result ) ) {
+            $this->add_log_entry( 0, 'failed', __( 'PayPal connection test failed.', 'parcelcue-tracking-for-woocommerce' ) );
             wp_send_json_error( array( 'message' => $result->get_error_message() ), 400 );
         }
 
+        $this->add_log_entry( 0, 'success', __( 'PayPal connection test successful.', 'parcelcue-tracking-for-woocommerce' ) );
         wp_send_json_success( array( 'message' => __( 'Connection successful. PayPal accepted these API credentials and returned an access token.', 'parcelcue-tracking-for-woocommerce' ) ) );
     }
 
@@ -938,7 +940,7 @@ final class ParcelCue_PTS {
         $detected = $this->detect_paypal_payment( $order, $manual_order_id, $manual_capture_id, $manual_legacy_id );
 
         if ( empty( $detected['is_paypal'] ) ) {
-            return $this->record_sync_result( $order, 'not_needed', __( 'Not needed — this order was not paid through PayPal.', 'parcelcue-tracking-for-woocommerce' ) );
+            return $this->record_sync_result( $order, 'not_needed', __( 'PayPal sync not required.', 'parcelcue-tracking-for-woocommerce' ) );
         }
 
         if ( empty( $detected['order_ids'] ) && empty( $detected['capture_ids'] ) && empty( $detected['generic_ids'] ) ) {
@@ -2122,7 +2124,27 @@ final class ParcelCue_PTS {
             $order->add_order_note( sprintf( __( 'ParcelCue: PayPal tracking sync failed. %s', 'parcelcue-tracking-for-woocommerce' ), $message ) );
         }
 
-        $this->add_log_entry( $order->get_id(), $status, $message, $context );
+        $log_status = $status;
+        if ( 'success' === $status ) {
+            $log_message = isset( $context['api'] ) && 'paypal_no_change' === $context['api']
+                ? __( 'PayPal sync skipped: tracking already up to date.', 'parcelcue-tracking-for-woocommerce' )
+                : __( 'PayPal tracking synced successfully.', 'parcelcue-tracking-for-woocommerce' );
+            $log_status = isset( $context['api'] ) && 'paypal_no_change' === $context['api'] ? 'skipped' : 'success';
+        } elseif ( 'not_needed' === $status ) {
+            $log_message = __( 'PayPal sync not required.', 'parcelcue-tracking-for-woocommerce' );
+            $log_status = 'skipped';
+        } elseif ( 'failed' === $status ) {
+            // Never copy arbitrary API error text or response context into recent logs.
+            $safe_failures = array(
+                __( 'Could not find a PayPal transaction ID for this order.', 'parcelcue-tracking-for-woocommerce' ) => __( 'PayPal sync failed: transaction ID not found.', 'parcelcue-tracking-for-woocommerce' ),
+                __( 'PayPal API credentials are missing for the selected mode. Please add them in ParcelCue settings.', 'parcelcue-tracking-for-woocommerce' ) => __( 'PayPal sync failed: API credentials missing.', 'parcelcue-tracking-for-woocommerce' ),
+                __( 'Please enter a tracking number.', 'parcelcue-tracking-for-woocommerce' ) => __( 'PayPal sync failed: tracking number missing.', 'parcelcue-tracking-for-woocommerce' ),
+            );
+            $log_message = isset( $safe_failures[ $message ] ) ? $safe_failures[ $message ] : __( 'PayPal sync failed. Check the order sync status for details.', 'parcelcue-tracking-for-woocommerce' );
+        } else {
+            $log_message = __( 'PayPal sync skipped.', 'parcelcue-tracking-for-woocommerce' );
+        }
+        $this->add_log_entry( $order->get_id(), $log_status, $log_message );
 
         return array(
             'success' => ( 'success' === $status || 'not_needed' === $status || 'skipped' === $status ),
@@ -2131,40 +2153,96 @@ final class ParcelCue_PTS {
         );
     }
 
-    private function add_log_entry( $order_id, $status, $message, $context = array() ) {
-        $settings = $this->get_settings();
-        if ( 'yes' !== $settings['debug_logs'] && 'failed' !== $status ) {
-            return;
+    public function log_settings_updated( $old_value, $new_value ) {
+        if ( $old_value !== $new_value ) {
+            $this->add_log_entry( 0, 'info', __( 'Plugin settings saved.', 'parcelcue-tracking-for-woocommerce' ) );
         }
+    }
 
-        $logs = get_option( 'parcelcue_pts_recent_logs', array() );
-        if ( ! is_array( $logs ) ) {
-            $logs = array();
+    public function log_settings_added( $option, $value ) {
+        $this->add_log_entry( 0, 'info', __( 'Plugin settings saved.', 'parcelcue-tracking-for-woocommerce' ) );
+    }
+
+    public function clear_recent_logs() {
+        if ( ! current_user_can( 'manage_woocommerce' ) ) {
+            wp_die( esc_html__( 'You do not have permission to clear logs.', 'parcelcue-tracking-for-woocommerce' ), '', array( 'response' => 403 ) );
         }
+        if ( ! isset( $_SERVER['REQUEST_METHOD'] ) || 'POST' !== $_SERVER['REQUEST_METHOD'] ) {
+            wp_die( esc_html__( 'Invalid log clear request.', 'parcelcue-tracking-for-woocommerce' ), '', array( 'response' => 405 ) );
+        }
+        check_admin_referer( 'parcelcue_pts_clear_logs' );
+        update_option( 'parcelcue_pts_recent_logs', array(), false );
+        wp_safe_redirect( admin_url( 'admin.php?page=parcelcue-tracking-for-woocommerce&tab=tracking_paypal' ) );
+        exit;
+    }
 
-        array_unshift(
-            $logs,
-            array(
+    // Older PayPal-only entries may contain API response context. Retain their
+    // time/order/outcome, but discard the old arbitrary message and context.
+    private function safe_recent_logs( $logs ) {
+        $safe = array();
+        foreach ( array_slice( is_array( $logs ) ? $logs : array(), 0, 50 ) as $log ) {
+            if ( ! is_array( $log ) ) {
+                continue;
+            }
+            $status = isset( $log['status'] ) && is_string( $log['status'] ) ? sanitize_key( $log['status'] ) : 'info';
+            $status = in_array( $status, array( 'info', 'success', 'failed', 'skipped', 'not_needed' ), true ) ? $status : 'info';
+            $time = isset( $log['time'] ) && is_string( $log['time'] ) && preg_match( '/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/D', $log['time'] ) ? $log['time'] : '';
+            $safe[] = array(
+                'time' => $time,
+                'order' => isset( $log['order'] ) && is_scalar( $log['order'] ) ? absint( $log['order'] ) : 0,
+                'status' => $status,
+                'message' => isset( $log['schema'], $log['message'] ) && 2 === $log['schema'] && is_string( $log['message'] )
+                    ? $log['message'] : __( 'Historical PayPal sync activity.', 'parcelcue-tracking-for-woocommerce' ),
+                'schema' => 2,
+            );
+        }
+        return $safe;
+    }
+
+    public function normalize_recent_logs() {
+        try {
+            $logs = get_option( 'parcelcue_pts_recent_logs', array() );
+            $safe = $this->safe_recent_logs( $logs );
+            if ( $safe !== $logs ) {
+                update_option( 'parcelcue_pts_recent_logs', $safe, false );
+            }
+        } catch ( \Throwable $e ) {
+            // Diagnostics must not interrupt the plugin workflow.
+        }
+    }
+
+    private function add_log_entry( $order_id, $status, $message ) {
+        try {
+            $logs = $this->safe_recent_logs( get_option( 'parcelcue_pts_recent_logs', array() ) );
+            array_unshift( $logs, array(
                 'time'    => current_time( 'mysql' ),
                 'order'   => absint( $order_id ),
                 'status'  => sanitize_key( $status ),
                 'message' => wp_strip_all_tags( $message ),
-                'context' => ! empty( $context ) ? wp_json_encode( $context ) : '',
-            )
-        );
-
-        $logs = array_slice( $logs, 0, 50 );
-        update_option( 'parcelcue_pts_recent_logs', $logs, false );
+                'schema'  => 2,
+            ) );
+            update_option( 'parcelcue_pts_recent_logs', array_slice( $logs, 0, 50 ), false );
+        } catch ( \Throwable $e ) {
+            // A logging failure must never block saving tracking or sending an email.
+        }
     }
 
     private function render_recent_logs() {
-        $logs = get_option( 'parcelcue_pts_recent_logs', array() );
-        if ( ! is_array( $logs ) || empty( $logs ) ) {
-            return;
-        }
+        $logs = $this->safe_recent_logs( get_option( 'parcelcue_pts_recent_logs', array() ) );
         ?>
         <div class="parcelcue-pts-card parcelcue-pts-logs">
-            <h2><?php esc_html_e( 'Recent Logs', 'parcelcue-tracking-for-woocommerce' ); ?></h2>
+            <div class="parcelcue-pts-logs-header">
+                <h2><?php esc_html_e( 'Recent Logs', 'parcelcue-tracking-for-woocommerce' ); ?></h2>
+                <form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
+                    <input type="hidden" name="action" value="parcelcue_pts_clear_logs">
+                    <?php wp_nonce_field( 'parcelcue_pts_clear_logs' ); ?>
+                    <button type="submit" class="button"<?php disabled( empty( $logs ) ); ?>><?php esc_html_e( 'Clear Logs', 'parcelcue-tracking-for-woocommerce' ); ?></button>
+                </form>
+            </div>
+            <p class="description"><?php esc_html_e( 'Showing the latest 50 log entries.', 'parcelcue-tracking-for-woocommerce' ); ?></p>
+            <?php if ( empty( $logs ) ) : ?>
+                <p><?php esc_html_e( 'No logs recorded yet.', 'parcelcue-tracking-for-woocommerce' ); ?></p>
+            <?php else : ?>
             <table class="widefat striped">
                 <thead>
                     <tr>
@@ -2175,16 +2253,17 @@ final class ParcelCue_PTS {
                     </tr>
                 </thead>
                 <tbody>
-                    <?php foreach ( array_slice( $logs, 0, 20 ) as $log ) : ?>
+                    <?php foreach ( $logs as $log ) : ?>
                         <tr>
                             <td><?php echo esc_html( isset( $log['time'] ) ? $log['time'] : '' ); ?></td>
-                            <td><?php echo isset( $log['order'] ) ? '<a href="' . esc_url( $this->order_edit_url( absint( $log['order'] ) ) ) . '">#' . esc_html( absint( $log['order'] ) ) . '</a>' : ''; ?></td>
+                            <td><?php echo ! empty( $log['order'] ) ? '<a href="' . esc_url( $this->order_edit_url( absint( $log['order'] ) ) ) . '">#' . esc_html( absint( $log['order'] ) ) . '</a>' : '&mdash;'; ?></td>
                             <td><?php echo esc_html( isset( $log['status'] ) ? $log['status'] : '' ); ?></td>
                             <td><?php echo esc_html( isset( $log['message'] ) ? $log['message'] : '' ); ?></td>
                         </tr>
                     <?php endforeach; ?>
                 </tbody>
             </table>
+            <?php endif; ?>
         </div>
         <?php
     }
@@ -2211,6 +2290,11 @@ final class ParcelCue_PTS {
 
         $class = 'parcelcue-pts-status-' . sanitize_html_class( $status );
         $text  = $message ? $message : ucfirst( str_replace( '_', ' ', $status ) );
+        if ( 'not_needed' === $status ) {
+            $text = '' !== trim( (string) $order->get_meta( '_parcelcue_pts_tracking_number', true ) )
+                ? __( 'Tracking saved. PayPal sync not required.', 'parcelcue-tracking-for-woocommerce' )
+                : __( 'PayPal sync not required.', 'parcelcue-tracking-for-woocommerce' );
+        }
 
         if ( $time ) {
             $text .= ' ' . sprintf(

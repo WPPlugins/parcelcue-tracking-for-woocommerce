@@ -151,7 +151,8 @@
     max-width: 918px;
     margin: 0 0 12px;
 }
-.parcelcue-pts-settings-form > .parcelcue-pts-section {
+.parcelcue-pts-settings-form > .parcelcue-pts-section,
+.parcelcue-pts-settings-wrap > .parcelcue-pts-section {
     background: #fff;
     border: 1px solid #dcdcde;
     border-radius: 4px;
@@ -202,9 +203,9 @@
     border: 0;
     overflow-x: auto;
 }
-.parcelcue-pts-settings-form > .submit {
-    margin-top: 12px;
-    padding-top: 0;
+.parcelcue-pts-settings-form .parcelcue-pts-section-body > .submit {
+    margin: 12px 0 0;
+    padding: 0;
 }
 .parcelcue-pts-advanced-details > summary {
     cursor: pointer;
@@ -233,3 +234,8 @@
 .parcelcue-pts-advanced > .parcelcue-pts-checkbox:first-child {
     margin-top: 0;
 }
+
+.parcelcue-pts-paypal-recovery[hidden] { display: none !important; }
+.parcelcue-pts-paypal-recovery > summary { cursor: pointer; color: #2271b1; }
+.parcelcue-pts-logs-header { padding-top: 12px; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.parcelcue-pts-logs-header h2 { margin: 0; }
