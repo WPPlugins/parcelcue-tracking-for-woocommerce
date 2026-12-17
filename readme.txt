@@ -4,7 +4,7 @@ Tags: woocommerce, paypal, tracking, shipment tracking, orders
 Requires at least: 6.2
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 1.1.12
+Stable tag: 1.1.13
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -21,7 +21,7 @@ Core features:
 * Simple shipment tracking box on the WooCommerce order page
 * Tracking number, carrier, optional custom carrier name, and shipped date
 * Automatically mark paid Processing orders as Completed after saving tracking
-* Tracking details in WooCommerce completed-order emails
+* Tracking details in WooCommerce completed-order emails, including clickable official tracking links for recognized carriers
 * Automatic PayPal tracking sync for PayPal-paid orders
 * PayPal tracking correction when tracking number or carrier changes
 * One clear save button: PayPal orders sync automatically, non-PayPal orders save locally
@@ -50,7 +50,7 @@ No. You can use ParcelCue to add tracking information to non-PayPal orders too. 
 
 = Does this plugin send the WooCommerce completed order email? =
 
-Saving tracking automatically completes paid Processing orders. WooCommerce handles its normal completed-order email according to its own email settings. ParcelCue includes carrier, tracking number, and shipped date. Other order statuses are not automatically changed. ParcelCue uses one tracking record per order; saving tracking on an eligible order completes the entire order.
+Saving tracking automatically completes paid Processing orders. WooCommerce handles its normal completed-order email according to its own email settings. ParcelCue includes carrier, tracking number, and shipped date. For recognized carriers, the tracking number links to the official tracking website (some carriers require entering the number manually). Unrecognized carriers are shown as plain text. Other order statuses are not automatically changed. ParcelCue uses one tracking record per order; saving tracking on an eligible order completes the entire order.
 
 = Does this plugin track carrier delivery status? =
 
@@ -65,6 +65,8 @@ Most live stores should use Live mode. Use Sandbox/Test mode only when your PayP
 The Client ID and Client Secret are stored on your own WordPress site and used only to request PayPal API access for tracking sync.
 
 == Third-Party Services ==
+
+For recognized carriers, customer completed-order emails include a link to the carrier's official tracking website. These links are generated locally, and no requests to carrier websites are made by the plugin. If a recipient opens a link, their browser visits the carrier website; direct tracking links include the shipment tracking number. Carrier privacy policies apply when the recipient follows the link.
 
 ParcelCue Tracking for WooCommerce can connect to PayPal's REST API when you test PayPal credentials or sync shipment tracking for a PayPal-paid order.
 
@@ -101,6 +103,11 @@ PayPal User Agreement: https://www.paypal.com/us/legalhub/paypal/useragreement-f
 5. Save tracking for COD and other non-PayPal orders without sending tracking information to PayPal.
 
 == Changelog ==
+
+= 1.1.13 =
+* Add official carrier tracking hyperlinks to completed-order HTML emails and tracking URLs to plain-text emails for recognized carriers.
+* Support known Other carrier names, including Yamato Japan, Sagawa Express, Japan Post and Swiship Japan. Unknown names remain plain text.
+* Add a shared, local tracking URL resolver for optional ParcelCue add-ons. Carrier selection, tracking data, order completion and PayPal synchronization are unchanged.
 
 = 1.1.12 =
 * Move the Save Changes button inside the PayPal sync section. Settings saving and tracking behavior are unchanged.

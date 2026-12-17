@@ -622,6 +622,8 @@ final class ParcelCue_PTS {
         }
 
         $carrier      = $this->get_tracking_carrier_label( $order );
+        $carrier_code = trim( (string) $order->get_meta( '_parcelcue_pts_carrier', true ) );
+        $tracking_url = ParcelCue_PTS_Tracking_URL::resolve( $tracking_number, $carrier_code, $carrier );
         $shipped_date = trim( (string) $order->get_meta( '_parcelcue_pts_shipped_date', true ) );
         $date_label   = '';
 
@@ -640,6 +642,9 @@ final class ParcelCue_PTS {
                 echo esc_html__( 'Carrier:', 'parcelcue-tracking-for-woocommerce' ) . ' ' . esc_html( $carrier ) . "\n";
             }
             echo esc_html__( 'Tracking number:', 'parcelcue-tracking-for-woocommerce' ) . ' ' . esc_html( $tracking_number ) . "\n";
+            if ( '' !== $tracking_url ) {
+                echo esc_html__( 'Tracking page:', 'parcelcue-tracking-for-woocommerce' ) . ' ' . esc_url( $tracking_url, array( 'https' ), 'db' ) . "\n";
+            }
             if ( '' !== $date_label ) {
                 echo esc_html__( 'Shipped date:', 'parcelcue-tracking-for-woocommerce' ) . ' ' . esc_html( $date_label ) . "\n";
             }
@@ -658,7 +663,13 @@ final class ParcelCue_PTS {
                 <?php endif; ?>
                 <tr>
                     <th scope="row" style="text-align: left; width: 35%; padding: 6px 0; color: #111827;"><?php esc_html_e( 'Tracking number', 'parcelcue-tracking-for-woocommerce' ); ?></th>
-                    <td style="text-align: left; padding: 6px 0;"><?php echo esc_html( $tracking_number ); ?></td>
+                    <td style="text-align: left; padding: 6px 0;">
+                        <?php if ( '' !== $tracking_url ) : ?>
+                            <a href="<?php echo esc_url( $tracking_url, array( 'https' ) ); ?>" target="_blank" rel="noopener noreferrer" style="color: #2563eb; text-decoration: underline;"><?php echo esc_html( $tracking_number ); ?></a>
+                        <?php else : ?>
+                            <?php echo esc_html( $tracking_number ); ?>
+                        <?php endif; ?>
+                    </td>
                 </tr>
                 <?php if ( '' !== $date_label ) : ?>
                     <tr>
